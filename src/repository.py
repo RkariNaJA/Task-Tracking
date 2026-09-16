@@ -154,3 +154,63 @@ def add_person(conn: sqlite3.Connection, name: str) -> str:
     conn.execute("INSERT OR IGNORE INTO people (name) VALUES (?)", (cleaned,))
     conn.commit()
     return cleaned
+
+
+def summary(conn: sqlite3.Connection) -> dict:
+    """Dashboard aggregates, computed in SQL. The browser never aggregates."""
+    active_tasks = conn.execute(
+        f"SELECT COUNT(*) AS c FROM tasks WHERE {_INACTIVE_CLAUSE}"
+    ).fetchone()["c"]
+
+    overdue = conn.execute(
+        f"SELECT COUNT(*) AS c FROM tasks "
+        f"WHERE due_date IS NOT NULL AND due_date < date('now') AND {_INACTIVE_CLAUSE}"
+    ).fetchone()["c"]
+
+    # Inclusive of both today and the seventh day: a deadline today is very
+    # much "this week", and day seven is the edge the label promises.
+    due_this_week = conn.execute(
+        f"SELECT COUNT(*) AS c FROM tasks "
+        f"WHERE due_date IS NOT NULL "
+        f"AND due_date >= date('now') AND due_date <= date('now', '+7 days') "
+        f"AND {_INACTIVE_CLAUSE}"
+    ).fetchone()["c"]
+
+    avg_row = conn.execute(
+        f"SELECT AVG(progress_pct) AS a FROM tasks WHERE {_INACTIVE_CLAUSE}"
+    ).fetchone()
+    avg_progress = round(avg_row["a"], 1) if avg_row["a"] is not None else 0.0
+
+    per_person = [
+        {"owner_name": r["owner_name"], "status": r["status"], "count": r["count"]}
+        for r in conn.execute(
+            "SELECT owner_name, status, COUNT(*) AS count FROM tasks "
+            "GROUP BY owner_name, status ORDER BY owner_name, status"
+        )
+    ]
+
+    by_status = [
+        {"status": r["status"], "count": r["count"]}
+        for r in conn.execute(
+            "SELECT status, COUNT(*) AS count FROM tasks "
+            "GROUP BY status ORDER BY status"
+        )
+    ]
+
+    by_project = [
+        {"project": r["project"], "count": r["count"]}
+        for r in conn.execute(
+            "SELECT COALESCE(NULLIF(project, ''), 'Unassigned') AS project, "
+            "COUNT(*) AS count FROM tasks GROUP BY 1 ORDER BY 1"
+        )
+    ]
+
+    return {
+        "active_tasks": active_tasks,
+        "overdue": overdue,
+        "due_this_week": due_this_week,
+        "avg_progress": avg_progress,
+        "per_person": per_person,
+        "by_status": by_status,
+        "by_project": by_project,
+    }
