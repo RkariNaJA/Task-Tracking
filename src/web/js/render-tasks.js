@@ -108,18 +108,27 @@ export function renderTasks(container, tasks, options = {}) {
 
   container.querySelectorAll(".edit-status").forEach((select) => {
     select.addEventListener("change", async (event) => {
-      await patch(event.target.dataset.id, { status: event.target.value }, onChanged);
+      const target = event.target;
+      const task = tasks.find((t) => String(t.id) === target.dataset.id);
+      await patch(target.dataset.id, { status: target.value }, onChanged, () => {
+        if (task) target.value = task.status;
+      });
     });
   });
 
   container.querySelectorAll(".edit-progress").forEach((input) => {
     input.addEventListener("change", async (event) => {
-      const value = Number(event.target.value);
+      const target = event.target;
+      const task = tasks.find((t) => String(t.id) === target.dataset.id);
+      const value = Number(target.value);
       if (Number.isNaN(value) || value < 0 || value > 100) {
         showError("Progress must be between 0 and 100.");
+        if (task) target.value = task.progress_pct;
         return;
       }
-      await patch(event.target.dataset.id, { progress_pct: value }, onChanged);
+      await patch(target.dataset.id, { progress_pct: value }, onChanged, () => {
+        if (task) target.value = task.progress_pct;
+      });
     });
   });
 
@@ -138,13 +147,14 @@ export function renderTasks(container, tasks, options = {}) {
   });
 }
 
-async function patch(id, changes, onChanged) {
+async function patch(id, changes, onChanged, onFail) {
   try {
     clearError();
     await api.updateTask(id, changes);
     await onChanged();
   } catch (err) {
     showError(err.message);
+    if (onFail) onFail();
   }
 }
 
