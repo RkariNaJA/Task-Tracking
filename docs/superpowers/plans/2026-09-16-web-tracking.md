@@ -1206,7 +1206,8 @@ Date fields arrive as `datetime.date` from Pydantic and must be stored as ISO st
 
 - [ ] **Step 1: Write the failing test**
 
-Append to `tests/conftest.py`:
+Append to `tests/conftest.py`. It needs `import sqlite3` at the top of the
+file if not already present:
 
 ```python
 @pytest.fixture
@@ -1215,7 +1216,17 @@ def client(db_path):
 
     from src import app as app_module
 
-    connection = db.connect(db_path)
+    # check_same_thread=False: FastAPI dispatches sync routes onto an anyio
+    # worker thread, so a connection this fixture creates on the test thread
+    # would otherwise raise "SQLite objects created in a thread can only be
+    # used in that same thread" the moment a route touched it. db.connect()
+    # does not expose the flag, so open the connection directly here.
+    #
+    # This applies to the shared test connection only. Production is not
+    # affected: get_db creates its connection inside the dependency, which
+    # runs on the same worker thread as the route handler that uses it.
+    connection = sqlite3.connect(db_path, check_same_thread=False)
+    connection.row_factory = sqlite3.Row
     db.init_schema(connection)
 
     def override_get_db():
