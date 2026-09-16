@@ -27,6 +27,12 @@ function barChart(rows, labelKey) {
     .join("");
 }
 
+// Owner names are free text, so a plain "owner|status" join can collide
+// (owner "A|" + status "B" == owner "A" + status "|B"). JSON.stringify an
+// array instead — used identically by the writer and both readers below so
+// they can never drift apart.
+const keyFor = (owner, status) => JSON.stringify([owner, status]);
+
 // Group the flat per_person rows into one row per person so a reader sees
 // each person's whole workload on one line.
 function perPersonTable(rows) {
@@ -35,17 +41,17 @@ function perPersonTable(rows) {
   const statuses = [...new Set(rows.map((r) => r.status))].sort();
   const people = [...new Set(rows.map((r) => r.owner_name))].sort();
   const lookup = new Map(
-    rows.map((r) => [`${r.owner_name}|${r.status}`, r.count])
+    rows.map((r) => [keyFor(r.owner_name, r.status), r.count])
   );
 
   const header = statuses.map((s) => `<th>${escapeHtml(s)}</th>`).join("");
   const body = people
     .map((person) => {
       const cells = statuses
-        .map((s) => `<td>${lookup.get(`${person}|${s}`) || 0}</td>`)
+        .map((s) => `<td>${lookup.get(keyFor(person, s)) || 0}</td>`)
         .join("");
       const total = statuses.reduce(
-        (sum, s) => sum + (lookup.get(`${person}|${s}`) || 0),
+        (sum, s) => sum + (lookup.get(keyFor(person, s)) || 0),
         0
       );
       return `<tr><td>${escapeHtml(person)}</td>${cells}<td><strong>${total}</strong></td></tr>`;
