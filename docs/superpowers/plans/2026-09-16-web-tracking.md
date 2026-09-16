@@ -2575,10 +2575,12 @@ export async function refreshAll() {
 
 Run: `python -m uvicorn src.app:app --port 8000`
 
-There is no Add Task form yet, so seed one task from another terminal:
+There is no Add Task form yet, so seed one task from another terminal. Both
+dates are in the past so the row is overdue, and the deadline is after the
+start date so the API accepts it:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/tasks -H "Content-Type: application/json" -d "{\"owner_name\":\"Ann\",\"title\":\"Seed task\",\"given_by\":\"Chayodom\",\"project\":\"BOM Query\",\"priority\":\"High\",\"status\":\"In Progress\",\"progress_pct\":40,\"start_date\":\"2026-09-01\",\"due_date\":\"2020-01-01\"}"
+curl -X POST http://127.0.0.1:8000/api/tasks -H "Content-Type: application/json" -d "{\"owner_name\":\"Ann\",\"title\":\"Seed task\",\"given_by\":\"Chayodom\",\"project\":\"BOM Query\",\"priority\":\"High\",\"status\":\"In Progress\",\"progress_pct\":40,\"start_date\":\"2020-01-01\",\"due_date\":\"2020-06-01\"}"
 ```
 
 Sign in as `Ann` and confirm:
