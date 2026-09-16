@@ -1899,10 +1899,14 @@ function showFieldError(message) {
 export async function populatePeople() {
   const names = await api.listPeople();
   setPeople(names);
-  const options = ['<option value="">-- select --</option>'].concat(
-    names.map((name) => `<option value="${name}">${name}</option>`)
-  );
-  select().innerHTML = options.join("");
+
+  // Built with the DOM API, not an HTML string. Names are user-supplied and
+  // stored server-side, so a name like `"><img src=x onerror=...>` rendered
+  // through innerHTML would be stored XSS firing for every later visitor.
+  // new Option() sets text and value as data; markup never gets parsed.
+  const node = select();
+  node.replaceChildren(new Option("-- select --", ""));
+  for (const name of names) node.add(new Option(name, name));
 }
 
 export function initGate(onSignIn) {
@@ -1979,7 +1983,14 @@ async function boot() {
 
   document.getElementById("switch-user").addEventListener("click", async () => {
     clearCurrentUser();
-    await populatePeople();
+    try {
+      await populatePeople();
+    } catch (err) {
+      // Surface the failure, but still return to the gate: an unguarded
+      // rejection here would strand the user in the app with no gate and
+      // no error, and no way back.
+      showError(err.message);
+    }
     showGate();
   });
 
