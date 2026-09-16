@@ -2,6 +2,7 @@ import * as api from "./api.js";
 import { getCurrentUser, clearCurrentUser } from "./state.js";
 import { showGate, hideGate, initGate, populatePeople } from "./gate.js";
 import { renderMyTasks } from "./render-tasks.js";
+import { openTaskForm } from "./form.js";
 
 export function showError(message) {
   const banner = document.getElementById("error-banner");
@@ -39,6 +40,10 @@ async function boot() {
   initGate(async (name) => {
     document.getElementById("current-user").textContent = name;
     await refreshAll();
+  });
+
+  document.getElementById("add-task").addEventListener("click", () => {
+    openTaskForm(null, refreshAll);
   });
 
   document.getElementById("switch-user").addEventListener("click", async () => {

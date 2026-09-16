@@ -2,6 +2,7 @@ import * as api from "./api.js";
 import { getCurrentUser } from "./state.js";
 import { showError, clearError } from "./init.js";
 import { escapeHtml } from "./utils.js";
+import { openTaskForm } from "./form.js";
 
 const STATUSES = [
   "Not Started",
@@ -129,6 +130,14 @@ export function renderTasks(container, tasks, options = {}) {
       await patch(target.dataset.id, { progress_pct: value }, onChanged, () => {
         if (task) target.value = task.progress_pct;
       });
+    });
+  });
+
+  container.querySelectorAll(".act-edit").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      const id = Number(event.target.dataset.id);
+      const task = tasks.find((candidate) => candidate.id === id);
+      openTaskForm(task, onChanged);
     });
   });
 
