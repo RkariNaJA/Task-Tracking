@@ -311,7 +311,7 @@ git commit -m "feat: project skeleton, settings, and database schema"
   - `src.repository._INACTIVE_CLAUSE: str` — `"status NOT IN ('Done', 'Cancelled')"`, the single definition of "not active", reused by every overdue and summary query
   - `src.repository.create_task(conn, data: dict) -> dict` — returns the stored row including `id` and `is_overdue`
   - `src.repository.get_task(conn, task_id: int) -> dict | None`
-  - `src.repository.update_task(conn, task_id: int, changes: dict) -> dict | None` — partial; returns `None` if the id does not exist; always refreshes `updated_at`
+  - `src.repository.update_task(conn, task_id: int, changes: dict) -> dict | None` — partial; returns `None` if the id does not exist; refreshes `updated_at` whenever it actually writes. An empty `changes` dict writes nothing and leaves `updated_at` alone — a no-op is not an edit.
   - `src.repository.delete_task(conn, task_id: int) -> bool`
 
 Every returned dict carries `is_overdue: bool`, computed in SQL, never stored.
