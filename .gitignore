@@ -6,3 +6,4 @@ tasks.db
 .superpowers/
 .venv/
 tasks.db.qa-debris-backup
+.superdesign/
