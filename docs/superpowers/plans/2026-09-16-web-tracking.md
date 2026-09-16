@@ -3644,9 +3644,16 @@ def free_port() -> int:
 def live_server(db_path):
     import uvicorn
 
+    import sqlite3
+
     from src import app as app_module, db
 
-    connection = db.connect(db_path)
+    # check_same_thread=False for the same reason conftest.py's client fixture
+    # needs it: uvicorn dispatches sync routes onto a worker thread, so a
+    # connection created here would raise "SQLite objects created in a thread
+    # can only be used in that same thread" as soon as a route touched it.
+    connection = sqlite3.connect(db_path, check_same_thread=False)
+    connection.row_factory = sqlite3.Row
     db.init_schema(connection)
 
     def override_get_db():
