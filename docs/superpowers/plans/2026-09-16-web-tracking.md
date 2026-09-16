@@ -3170,18 +3170,24 @@ function perPersonTable(rows) {
 
   const statuses = [...new Set(rows.map((r) => r.status))].sort();
   const people = [...new Set(rows.map((r) => r.owner_name))].sort();
+
+  // Built in one place so the writer and the readers below cannot drift.
+  // A plain `owner|status` string would let an owner name containing the
+  // separator collide with another person's row and silently misattribute
+  // a count; owner names are free text, so don't rely on them not doing that.
+  const keyFor = (owner, status) => JSON.stringify([owner, status]);
   const lookup = new Map(
-    rows.map((r) => [`${r.owner_name}|${r.status}`, r.count])
+    rows.map((r) => [keyFor(r.owner_name, r.status), r.count])
   );
 
   const header = statuses.map((s) => `<th>${escapeHtml(s)}</th>`).join("");
   const body = people
     .map((person) => {
       const cells = statuses
-        .map((s) => `<td>${lookup.get(`${person}|${s}`) || 0}</td>`)
+        .map((s) => `<td>${lookup.get(keyFor(person, s)) || 0}</td>`)
         .join("");
       const total = statuses.reduce(
-        (sum, s) => sum + (lookup.get(`${person}|${s}`) || 0),
+        (sum, s) => sum + (lookup.get(keyFor(person, s)) || 0),
         0
       );
       return `<tr><td>${escapeHtml(person)}</td>${cells}<td><strong>${total}</strong></td></tr>`;
