@@ -4,6 +4,7 @@ import { showGate, hideGate, initGate, populatePeople } from "./gate.js";
 import { renderMyTasks } from "./render-tasks.js";
 import { renderTeam } from "./render-team.js";
 import { openTaskForm } from "./form.js";
+import { renderDashboard } from "./render-dashboard.js";
 
 export function showError(message) {
   const banner = document.getElementById("error-banner");
@@ -19,6 +20,7 @@ export async function refreshAll() {
   clearError();
   await renderMyTasks();
   await renderTeam();
+  await renderDashboard();
 }
 
 function initTabs() {
