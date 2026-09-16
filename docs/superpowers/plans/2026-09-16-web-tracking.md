@@ -2957,6 +2957,7 @@ import * as api from "./api.js";
 import { getPeople } from "./state.js";
 import { renderTasks } from "./render-tasks.js";
 import { showError, clearError } from "./init.js";
+import { escapeHtml } from "./utils.js";
 
 const STATUSES = ["Not Started", "In Progress", "Done", "On Hold", "Cancelled"];
 
@@ -2977,7 +2978,9 @@ function drawFilters(projects) {
         ${getPeople()
           .map(
             (n) =>
-              `<option value="${n}"${filters.owner === n ? " selected" : ""}>${n}</option>`
+              `<option value="${escapeHtml(n)}"${
+                filters.owner === n ? " selected" : ""
+              }>${escapeHtml(n)}</option>`
           )
           .join("")}
       </select>
@@ -2999,7 +3002,9 @@ function drawFilters(projects) {
         ${projects
           .map(
             (p) =>
-              `<option value="${p}"${filters.project === p ? " selected" : ""}>${p}</option>`
+              `<option value="${escapeHtml(p)}"${
+                filters.project === p ? " selected" : ""
+              }>${escapeHtml(p)}</option>`
           )
           .join("")}
       </select>
