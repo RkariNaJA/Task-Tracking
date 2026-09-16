@@ -28,38 +28,28 @@ function retintStatus(select, status) {
 }
 
 // table-layout: fixed needs its column widths declared up front (a <col>
-// per column) rather than left for the browser to infer from cell content.
-// That's deliberate here, not just a style choice: with the browser's
-// normal auto layout, a <select> full of status options and a Task column
-// that wraps free-form text fight over space in a way that reliably
-// mis-measures the status column's real width (verified in the browser —
-// the select rendered at its correct CSS width while its cell was
-// allocated ~110px more than that, pushing Progress/Actions off-screen at
-// 1280px).
+// per column) rather than left for the browser to infer from cell content —
+// see the comment at the table-layout: fixed rule in table.css for why.
 //
-// Every width below is measured against this app's real seeded data (see
-// task-15-report.md, "Fix round 2"), not guessed: e.g. Status is sized to
-// "Not Started" at 14px Plus Jakarta Sans plus the native dropdown arrow,
-// Project to the longest real project name ("Compare PDF Barcode"). Given
-// real content, these 9 columns' honest minimums already sum to more than
-// a 1280px viewport leaves for the table, so Task — the one column that's
-// supposed to wrap — is deliberately generous rather than squeezed to fit;
-// #my-tasks-table/#team-table's overflow-x: auto (table.css) absorbs the
-// rest, the same contained scroll used at phone width, rather than
-// silently truncating a column that shouldn't truncate.
+// Column order (Fix round 3) puts the app's highest-frequency controls
+// first — Task, Status, Progress — so nudging a status or a progress value
+// never requires scrolling the table, regardless of how wide the reference
+// columns after it get. Given by / Project / Priority / Actions are
+// reference or occasional-action columns; if they need a horizontal scroll
+// at 1280px, that's an accepted trade-off (see task-15-report.md, "Fix
+// round 3") rather than something worth shrinking type or truncating a
+// date to avoid.
 function colgroup(showOwner) {
   const owner = showOwner ? '<col style="width:75px" />' : "";
   return `<colgroup>
       ${owner}
-      <col style="width:230px" />
-      <col style="width:115px" />
-      <col style="width:190px" />
-      <col style="width:90px" />
-      <col style="width:125px" />
-      <col style="width:125px" />
-      <col style="width:125px" />
+      <col style="width:260px" />
       <col style="width:190px" />
       <col style="width:124px" />
+      <col style="width:170px" />
+      <col style="width:110px" />
+      <col style="width:140px" />
+      <col style="width:90px" />
       <col style="width:165px" />
     </colgroup>`;
 }
@@ -70,6 +60,31 @@ function progressBar(pct) {
       <div class="progress-fill" style="width:${pct}%"></div>
       <span class="progress-label">${pct}%</span>
     </div>`;
+}
+
+// One "Start / Due / End" line per date that's actually set, instead of
+// three always-present columns — the previous layout gave "End" (usually
+// empty) the same width as "Due" every row. cell-due stays on the due
+// date's own element (not the <td>) so `.task-table tr.is-overdue
+// .cell-due` — a descendant selector — still finds it.
+function datesCell(task) {
+  const rows = [
+    ["Start", task.start_date, false],
+    ["Due", task.due_date, true],
+    ["End", task.end_date, false],
+  ]
+    .filter(([, value]) => value)
+    .map(
+      ([label, value, isDue]) => `
+      <div class="date-row">
+        <span class="date-label">${label}</span>
+        <span class="date-value${isDue ? " cell-due" : ""}">${escapeHtml(
+          value
+        )}</span>
+      </div>`
+    )
+    .join("");
+  return `<td class="cell-dates">${rows}</td>`;
 }
 
 function row(task, showOwner) {
@@ -88,12 +103,6 @@ function row(task, showOwner) {
             : ""
         }
       </td>
-      <td title="${escapeHtml(task.given_by)}">${escapeHtml(task.given_by)}</td>
-      <td title="${escapeHtml(task.project)}">${escapeHtml(task.project)}</td>
-      <td>${escapeHtml(task.priority)}</td>
-      <td>${escapeHtml(task.start_date)}</td>
-      <td class="cell-due">${escapeHtml(task.due_date)}</td>
-      <td>${escapeHtml(task.end_date)}</td>
       <td>
         <select
           class="edit-status select-${statusSlug(task.status)}"
@@ -119,6 +128,10 @@ function row(task, showOwner) {
         />
         ${progressBar(task.progress_pct)}
       </td>
+      ${datesCell(task)}
+      <td title="${escapeHtml(task.given_by)}">${escapeHtml(task.given_by)}</td>
+      <td title="${escapeHtml(task.project)}">${escapeHtml(task.project)}</td>
+      <td>${escapeHtml(task.priority)}</td>
       <td class="cell-actions">
         <button type="button" class="act-edit" data-id="${task.id}">Edit</button>
         <button type="button" class="act-delete" data-id="${task.id}">
@@ -143,14 +156,12 @@ export function renderTasks(container, tasks, options = {}) {
         <tr>
           ${showOwner ? "<th>Owner</th>" : ""}
           <th>Task</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Dates</th>
           <th>Given by</th>
           <th>Project</th>
           <th>Priority</th>
-          <th>Start</th>
-          <th>Due</th>
-          <th>End</th>
-          <th>Status</th>
-          <th>Progress</th>
           <th></th>
         </tr>
       </thead>

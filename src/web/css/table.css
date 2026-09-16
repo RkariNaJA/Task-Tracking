@@ -44,11 +44,12 @@
      The task cell overrides this back to normal below, since its title and
      note genuinely need to wrap. Combined with table-layout: fixed's exact
      column widths (see colgroup() in render-tasks.js), a value wider than
-     its column — a long free-text Project name, not a date or the fixed-set
-     Priority/Status values, which are all sized to their real max width —
-     ellipsizes instead of bleeding into the next cell; the matching `title`
-     attribute on those cells (given by / project) shows the full text on
-     hover. */
+     its column ellipsizes instead of bleeding into the next cell. Given
+     by / Project are sized for the common case, not their longest possible
+     value, so they're expected to ellipsize occasionally — the matching
+     `title` attribute on those cells shows the full text on hover. Dates
+     and Status/Priority are sized to their real max width and should never
+     ellipsize; if one does, that's a bug, not this trade-off. */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -76,6 +77,36 @@
 .task-table tr.is-overdue .cell-due {
   color: var(--color-danger-strong);
   font-weight: 600;
+}
+
+/* Start/Due/End stacked as one labelled line each (Fix round 3), instead
+   of three always-present columns that gave a usually-empty "End" the
+   same width as "Due" every row. A row is only rendered when that date is
+   actually set (see datesCell() in render-tasks.js). Its content is block
+   .date-row divs, not inline text, so the .task-table td default of
+   nowrap/ellipsis above doesn't need overriding here — same reason
+   .cell-progress's .progress bar is unaffected by it. */
+.date-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.date-row + .date-row {
+  margin-top: var(--space-1);
+}
+
+.date-label {
+  flex: none;
+  width: 34px;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.date-value {
+  font-variant-numeric: tabular-nums;
 }
 
 .flag-overdue {
