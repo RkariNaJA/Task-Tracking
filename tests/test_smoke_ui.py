@@ -94,6 +94,21 @@ def test_sign_in_add_task_and_see_it_on_every_screen(live_server):
         # Dashboard counts it
         page.click("button[data-screen=dashboard]")
         page.wait_for_selector(".tiles")
-        assert "Active tasks" in page.inner_text("#dashboard")
+
+        # renderDashboard() builds the whole .tiles fragment - including
+        # each .tile-value - in one synchronous innerHTML assignment after
+        # its `await api.getSummary()` resolves (init.js's tab-click handler
+        # awaits the renderer before returning). So by the time `.tiles`
+        # attaches to the DOM there is no later mutation for this render
+        # pass to race. We still assert with `expect(...).to_have_text()`,
+        # which auto-retries, as cheap insurance rather than a one-shot
+        # `inner_text()` read.
+        active_tile = page.locator(".tile", has_text="Active tasks")
+        playwright_api.expect(active_tile.locator(".tile-value")).to_have_text("1")
+
+        progress_tile = page.locator(".tile", has_text="Average progress")
+        playwright_api.expect(progress_tile.locator(".tile-value")).to_have_text(
+            "35%"
+        )
 
         browser.close()
