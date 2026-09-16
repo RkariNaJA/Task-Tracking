@@ -1,0 +1,67 @@
+import * as api from "./api.js";
+import { getCurrentUser, clearCurrentUser } from "./state.js";
+import { showGate, hideGate, initGate, populatePeople } from "./gate.js";
+
+export function showError(message) {
+  const banner = document.getElementById("error-banner");
+  banner.textContent = message;
+  banner.hidden = false;
+}
+
+export function clearError() {
+  document.getElementById("error-banner").hidden = true;
+}
+
+// Replaced with the real renderers in Tasks 9, 11 and 12.
+export async function refreshAll() {
+  clearError();
+}
+
+function initTabs() {
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document
+        .querySelectorAll(".tab")
+        .forEach((other) => other.classList.remove("is-active"));
+      tab.classList.add("is-active");
+
+      const target = tab.dataset.screen;
+      document.querySelectorAll(".screen").forEach((screen) => {
+        screen.hidden = screen.id !== `screen-${target}`;
+      });
+    });
+  });
+}
+
+async function boot() {
+  initTabs();
+  initGate(async (name) => {
+    document.getElementById("current-user").textContent = name;
+    await refreshAll();
+  });
+
+  document.getElementById("switch-user").addEventListener("click", async () => {
+    clearCurrentUser();
+    await populatePeople();
+    showGate();
+  });
+
+  try {
+    await populatePeople();
+  } catch (err) {
+    showError(err.message);
+    showGate();
+    return;
+  }
+
+  const user = getCurrentUser();
+  if (user) {
+    document.getElementById("current-user").textContent = user;
+    hideGate();
+    await refreshAll();
+  } else {
+    showGate();
+  }
+}
+
+boot();

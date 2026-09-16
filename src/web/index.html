@@ -2,9 +2,78 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Web-Tracking</title>
+    <link rel="stylesheet" href="css/variables.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <link rel="stylesheet" href="css/table.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+    <link rel="stylesheet" href="css/modal.css" />
   </head>
   <body>
-    <p>Placeholder. Replaced in Task 8.</p>
+    <div id="error-banner" class="error-banner" hidden></div>
+
+    <!-- Name gate: shown until a user is chosen -->
+    <section id="gate" class="gate" hidden>
+      <div class="gate-card">
+        <h1>Web-Tracking</h1>
+        <p>Choose your name to continue.</p>
+        <label for="gate-select">Team member</label>
+        <select id="gate-select"></select>
+        <label for="gate-new">Or add a new name</label>
+        <input id="gate-new" type="text" placeholder="Type your name" />
+        <button id="gate-submit" type="button">Continue</button>
+        <p id="gate-error" class="field-error" hidden></p>
+      </div>
+    </section>
+
+    <!-- Main app: shown once a user is chosen -->
+    <div id="app" hidden>
+      <header class="app-header">
+        <h1>Web-Tracking</h1>
+        <div class="app-header-user">
+          <span id="current-user"></span>
+          <button id="switch-user" type="button">Switch user</button>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab is-active" data-screen="my-tasks" role="tab">
+          My Tasks
+        </button>
+        <button class="tab" data-screen="team" role="tab">Team View</button>
+        <button class="tab" data-screen="dashboard" role="tab">Dashboard</button>
+      </nav>
+
+      <main>
+        <section id="screen-my-tasks" class="screen">
+          <div class="screen-bar">
+            <h2>My Tasks</h2>
+            <button id="add-task" type="button" class="primary">+ Add Task</button>
+          </div>
+          <div id="my-tasks-table"></div>
+        </section>
+
+        <section id="screen-team" class="screen" hidden>
+          <div class="screen-bar">
+            <h2>Team View</h2>
+          </div>
+          <div id="team-filters" class="filters"></div>
+          <div id="team-table"></div>
+        </section>
+
+        <section id="screen-dashboard" class="screen" hidden>
+          <div class="screen-bar">
+            <h2>Dashboard</h2>
+          </div>
+          <div id="dashboard"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="modal-root"></div>
+
+    <script type="module" src="js/init.js"></script>
   </body>
 </html>
