@@ -25,10 +25,9 @@ function showFieldError(message) {
 export async function populatePeople() {
   const names = await api.listPeople();
   setPeople(names);
-  const options = ['<option value="">-- select --</option>'].concat(
-    names.map((name) => `<option value="${name}">${name}</option>`)
-  );
-  select().innerHTML = options.join("");
+  const node = select();
+  node.replaceChildren(new Option("-- select --", ""));
+  for (const name of names) node.add(new Option(name, name));
 }
 
 export function initGate(onSignIn) {

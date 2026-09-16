@@ -42,7 +42,11 @@ async function boot() {
 
   document.getElementById("switch-user").addEventListener("click", async () => {
     clearCurrentUser();
-    await populatePeople();
+    try {
+      await populatePeople();
+    } catch (err) {
+      showError(err.message);
+    }
     showGate();
   });
 
