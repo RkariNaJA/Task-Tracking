@@ -2052,6 +2052,14 @@ Create `src/web/css/base.css`:
   box-sizing: border-box;
 }
 
+/* An author `display` rule outranks the browser's own [hidden] rule, so any
+   element given a display value would silently ignore the hidden attribute.
+   The app hides the gate, the app shell, every screen and both error slots
+   this way, so enforce it once, globally. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: var(--font);
@@ -3732,6 +3740,7 @@ Port the approved design into `src/web/css/`. Constraints that must survive the 
 - **Ids and `data-` attributes in `index.html` must not change.** Every JavaScript module selects by id or `data-screen`; renaming one silently breaks a screen.
 - **Any class name that appears inside a `querySelectorAll` in `src/web/js/` is a behavioral hook, not decoration.** Dropping one silently kills a feature while every test still passes. Before changing a class name, grep for it under `src/web/js/`.
 - The class names used by the renderers must keep working: `task-table`, `pill`, `pill-<status-slug>`, `progress`, `progress-fill`, `progress-label`, `is-overdue`, `flag-overdue`, `cell-title`, `cell-note`, `cell-due`, `cell-actions`, `cell-progress`, `edit-status`, `edit-progress`, `act-edit`, `act-delete`, `tile`, `tile-value`, `tile-label`, `tone-danger`, `tone-warning`, `bar-row`, `bar-label`, `bar-track`, `bar-fill`, `bar-count`, `panel`, `panel-pair`, `tiles`, `empty`, `modal-backdrop`, `modal`, `modal-row`, `modal-actions`, `screen`, `screen-bar`, `tab`, `tabs`, `is-active`, `filters`, `field-error`, `error-banner`, `gate`, `gate-card`, `app-header`, `app-header-user`, `primary`.
+- **Keep `[hidden] { display: none !important; }` in `base.css`.** Every screen, the gate, the app shell and both error slots are hidden with the `hidden` attribute. Any author `display` rule outranks the browser's own `[hidden]` rule, so dropping this guard while adding `display:` to `.screen` would render all three tabs at once — with every test still green and nothing failing to point at.
 - Overdue must stay legible without relying on color alone — keep the "Overdue" text flag, since a red date is invisible to a red-green colorblind reader.
 - Progress percentages must stay readable as numbers, not only as bar lengths.
 - Keep the layout usable at 1280px and at phone width.
