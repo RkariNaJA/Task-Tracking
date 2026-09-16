@@ -2,6 +2,14 @@
   box-sizing: border-box;
 }
 
+/* An author `display` rule outranks the browser's own [hidden] rule, so any
+   element given a display value would ignore the hidden attribute. The app
+   hides the gate, the app shell, every screen and both error slots this way,
+   so enforce it once, globally. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: var(--font);
