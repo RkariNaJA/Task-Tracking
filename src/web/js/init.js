@@ -1,6 +1,7 @@
 import * as api from "./api.js";
 import { getCurrentUser, clearCurrentUser } from "./state.js";
 import { showGate, hideGate, initGate, populatePeople } from "./gate.js";
+import { renderMyTasks } from "./render-tasks.js";
 
 export function showError(message) {
   const banner = document.getElementById("error-banner");
@@ -12,9 +13,9 @@ export function clearError() {
   document.getElementById("error-banner").hidden = true;
 }
 
-// Replaced with the real renderers in Tasks 9, 11 and 12.
 export async function refreshAll() {
   clearError();
+  await renderMyTasks();
 }
 
 function initTabs() {
