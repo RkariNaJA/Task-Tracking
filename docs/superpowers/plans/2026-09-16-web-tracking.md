@@ -2651,11 +2651,17 @@ Create `src/web/js/form.js`:
 ```javascript
 import * as api from "./api.js";
 import { getCurrentUser, getPeople } from "./state.js";
+import { escapeHtml } from "./utils.js";
 
 const STATUSES = ["Not Started", "In Progress", "Done", "On Hold", "Cancelled"];
 const PRIORITIES = ["High", "Medium", "Low"];
 
-const value = (v) => (v === null || v === undefined ? "" : v);
+// Every user-supplied value in this form is injected into an HTML string,
+// most of them inside a double-quoted attribute. Escaping lives in this one
+// helper so no field can be added later that forgets it: an unescaped title
+// like `" onfocus=alert(1) autofocus="` breaks out of the value attribute,
+// and a description containing `</textarea>` breaks out of the textarea.
+const value = (v) => (v === null || v === undefined ? "" : escapeHtml(v));
 
 function options(list, selected) {
   return list
@@ -2700,7 +2706,9 @@ export function openTaskForm(task, onSaved) {
             value="${value(data.owner_name)}"
           />
           <datalist id="people-list">
-            ${getPeople().map((n) => `<option value="${n}"></option>`).join("")}
+            ${getPeople()
+              .map((n) => `<option value="${escapeHtml(n)}"></option>`)
+              .join("")}
           </datalist>
 
           <label for="f-given">Given by</label>
