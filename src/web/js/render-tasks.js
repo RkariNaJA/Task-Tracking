@@ -148,13 +148,21 @@ export function renderTasks(container, tasks, options = {}) {
 }
 
 async function patch(id, changes, onChanged, onFail) {
+  clearError();
   try {
-    clearError();
     await api.updateTask(id, changes);
-    await onChanged();
   } catch (err) {
+    // The write did not land — put the control back.
     showError(err.message);
     if (onFail) onFail();
+    return;
+  }
+  try {
+    await onChanged();
+  } catch (err) {
+    // The write DID land. Report the refresh failure, but never revert:
+    // the server holds the new value and the control is already correct.
+    showError(err.message);
   }
 }
 
