@@ -122,3 +122,48 @@ def test_due_before_start_returns_422_on_create(client):
 def test_creating_a_task_registers_the_owner_as_a_person(client):
     client.post("/api/tasks", json=payload(owner_name="Cee"))
     assert "Cee" in client.get("/api/people").json()
+
+
+def test_people_starts_empty(client):
+    assert client.get("/api/people").json() == []
+
+
+def test_post_person_then_list(client):
+    assert client.post("/api/people", json={"name": "Ann"}).status_code == 201
+    assert client.get("/api/people").json() == ["Ann"]
+
+
+def test_post_person_is_idempotent(client):
+    client.post("/api/people", json={"name": "Ann"})
+    client.post("/api/people", json={"name": "Ann"})
+    assert client.get("/api/people").json() == ["Ann"]
+
+
+def test_post_blank_person_returns_422(client):
+    assert client.post("/api/people", json={"name": "   "}).status_code == 422
+
+
+def test_summary_shape_on_empty_database(client):
+    body = client.get("/api/summary").json()
+    assert set(body) == {
+        "active_tasks",
+        "overdue",
+        "due_this_week",
+        "avg_progress",
+        "per_person",
+        "by_status",
+        "by_project",
+    }
+    assert body["active_tasks"] == 0
+
+
+def test_summary_counts_active_tasks(client):
+    client.post("/api/tasks", json=payload(status="In Progress"))
+    client.post("/api/tasks", json=payload(status="Done"))
+    assert client.get("/api/summary").json()["active_tasks"] == 1
+
+
+def test_index_page_is_served_at_root(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from config import settings
 from src import db, repository as repo, schemas
@@ -118,3 +119,24 @@ def delete_task(task_id: int, conn: sqlite3.Connection = Depends(get_db)):
     if not repo.delete_task(conn, task_id):
         raise HTTPException(status_code=404, detail="Task not found")
     return Response(status_code=204)
+
+
+@app.get("/api/people")
+def list_people(conn: sqlite3.Connection = Depends(get_db)):
+    return repo.list_people(conn)
+
+
+@app.post("/api/people", status_code=201)
+def add_person(
+    person: schemas.PersonCreate, conn: sqlite3.Connection = Depends(get_db)
+):
+    return {"name": repo.add_person(conn, person.name)}
+
+
+@app.get("/api/summary")
+def get_summary(conn: sqlite3.Connection = Depends(get_db)):
+    return repo.summary(conn)
+
+
+# Must stay last: this mount claims "/" and would otherwise shadow the API.
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
