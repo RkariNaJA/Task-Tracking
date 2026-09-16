@@ -45,9 +45,14 @@ silently split that person's totals on the dashboard.
    - `WT_PORT=8000`
    - `WT_DB_BACKEND=sqlserver`
    - `WT_DB_CONNECTION_STRING=<your ODBC connection string>`
-4. Rewrite the connection in `src/db.py` and the SQLite-specific SQL in
-   `src/repository.py` (mainly `date('now')`, which becomes `GETDATE()`, and
-   `AUTOINCREMENT`, which becomes `IDENTITY`).
+4. Rewrite the connection in `src/db.py`, then update the SQLite-specific SQL,
+   which lives in two places:
+   - `src/db.py` — the `SCHEMA` constant: `AUTOINCREMENT` becomes
+     `IDENTITY(1,1)`, and the `DEFAULT (datetime('now'))` column defaults
+     become `GETDATE()`.
+   - `src/repository.py` — `date('now')` in the overdue and summary queries
+     becomes `CAST(GETDATE() AS DATE)`, and `datetime('now')` in the
+     `updated_at` refresh becomes `GETDATE()`.
 
 Nothing else changes. `src/app.py`, `src/schemas.py` and the whole frontend
 are database-agnostic by design, which is why all SQL is confined to
