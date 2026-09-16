@@ -107,3 +107,80 @@ def test_overdue_is_false_for_past_due_done_task(conn):
 def test_overdue_is_false_when_no_due_date(conn):
     created = repo.create_task(conn, make_task(due_date=None))
     assert created["is_overdue"] is False
+
+
+def test_list_tasks_returns_everything_by_default(conn):
+    repo.create_task(conn, make_task(owner_name="Ann"))
+    repo.create_task(conn, make_task(owner_name="Bee"))
+    assert len(repo.list_tasks(conn)) == 2
+
+
+def test_list_tasks_filters_by_owner(conn):
+    repo.create_task(conn, make_task(owner_name="Ann"))
+    repo.create_task(conn, make_task(owner_name="Bee"))
+    result = repo.list_tasks(conn, owner="Ann")
+    assert [t["owner_name"] for t in result] == ["Ann"]
+
+
+def test_list_tasks_filters_by_status(conn):
+    repo.create_task(conn, make_task(status="Done"))
+    repo.create_task(conn, make_task(status="In Progress"))
+    result = repo.list_tasks(conn, status="Done")
+    assert [t["status"] for t in result] == ["Done"]
+
+
+def test_list_tasks_filters_by_project(conn):
+    repo.create_task(conn, make_task(project="BOM Query"))
+    repo.create_task(conn, make_task(project="Ad-hoc"))
+    result = repo.list_tasks(conn, project="Ad-hoc")
+    assert [t["project"] for t in result] == ["Ad-hoc"]
+
+
+def test_list_tasks_filters_by_overdue(conn):
+    repo.create_task(conn, make_task(due_date="2020-01-01", status="In Progress"))
+    repo.create_task(conn, make_task(due_date="2099-01-01", status="In Progress"))
+    result = repo.list_tasks(conn, overdue=True)
+    assert [t["due_date"] for t in result] == ["2020-01-01"]
+
+
+def test_list_tasks_combines_filters_with_and(conn):
+    repo.create_task(conn, make_task(owner_name="Ann", status="Done"))
+    repo.create_task(conn, make_task(owner_name="Ann", status="In Progress"))
+    repo.create_task(conn, make_task(owner_name="Bee", status="Done"))
+    result = repo.list_tasks(conn, owner="Ann", status="Done")
+    assert len(result) == 1
+    assert result[0]["owner_name"] == "Ann"
+    assert result[0]["status"] == "Done"
+
+
+def test_list_tasks_sorts_by_due_date_with_undated_last(conn):
+    repo.create_task(conn, make_task(title="no deadline", due_date=None))
+    repo.create_task(conn, make_task(title="later", due_date="2027-01-01"))
+    repo.create_task(conn, make_task(title="sooner", due_date="2026-10-01"))
+    assert [t["title"] for t in repo.list_tasks(conn)] == [
+        "sooner",
+        "later",
+        "no deadline",
+    ]
+
+
+def test_add_person_and_list_people(conn):
+    repo.add_person(conn, "Ann")
+    repo.add_person(conn, "Bee")
+    assert repo.list_people(conn) == ["Ann", "Bee"]
+
+
+def test_add_person_is_idempotent(conn):
+    repo.add_person(conn, "Ann")
+    repo.add_person(conn, "Ann")
+    assert repo.list_people(conn) == ["Ann"]
+
+
+def test_add_person_trims_whitespace(conn):
+    repo.add_person(conn, "  Ann  ")
+    assert repo.list_people(conn) == ["Ann"]
+
+
+def test_add_person_rejects_blank_name(conn):
+    with pytest.raises(ValueError):
+        repo.add_person(conn, "   ")

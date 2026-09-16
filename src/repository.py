@@ -99,3 +99,58 @@ def delete_task(conn: sqlite3.Connection, task_id: int) -> bool:
     cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
     conn.commit()
     return cursor.rowcount > 0
+
+
+def list_tasks(
+    conn: sqlite3.Connection,
+    owner: str | None = None,
+    status: str | None = None,
+    project: str | None = None,
+    overdue: bool = False,
+) -> list[dict]:
+    """List tasks, narrowed by any combination of filters.
+
+    Undated tasks sort last: a task with no deadline is not more urgent than
+    one with a deadline, which is what a plain ascending sort would imply.
+    """
+    clauses: list[str] = []
+    params: dict = {}
+
+    if owner:
+        clauses.append("owner_name = :owner")
+        params["owner"] = owner
+    if status:
+        clauses.append("status = :status")
+        params["status"] = status
+    if project:
+        clauses.append("project = :project")
+        params["project"] = project
+    if overdue:
+        clauses.append(
+            f"due_date IS NOT NULL AND due_date < date('now') "
+            f"AND {_INACTIVE_CLAUSE}"
+        )
+
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = conn.execute(
+        f"{_SELECT_TASK}{where} "
+        "ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, id",
+        params,
+    ).fetchall()
+    return [_row_to_dict(row) for row in rows]
+
+
+def list_people(conn: sqlite3.Connection) -> list[str]:
+    rows = conn.execute("SELECT name FROM people ORDER BY name").fetchall()
+    return [row["name"] for row in rows]
+
+
+def add_person(conn: sqlite3.Connection, name: str) -> str:
+    """Record a team member's name. Safe to call with a name already stored."""
+    cleaned = (name or "").strip()
+    if not cleaned:
+        raise ValueError("name must not be empty")
+
+    conn.execute("INSERT OR IGNORE INTO people (name) VALUES (?)", (cleaned,))
+    conn.commit()
+    return cleaned
