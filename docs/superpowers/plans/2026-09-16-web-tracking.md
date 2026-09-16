@@ -2379,18 +2379,38 @@ export function renderTasks(container, tasks, options = {}) {
 
   container.querySelectorAll(".edit-status").forEach((select) => {
     select.addEventListener("change", async (event) => {
-      await patch(event.target.dataset.id, { status: event.target.value }, onChanged);
+      const id = Number(event.target.dataset.id);
+      const task = tasks.find((candidate) => candidate.id === id);
+      const restore = () => {
+        event.target.value = task.status;
+      };
+      await patch(
+        event.target.dataset.id,
+        { status: event.target.value },
+        onChanged,
+        restore
+      );
     });
   });
 
   container.querySelectorAll(".edit-progress").forEach((input) => {
     input.addEventListener("change", async (event) => {
+      const id = Number(event.target.dataset.id);
+      const task = tasks.find((candidate) => candidate.id === id);
+      // Restore the persisted value on any rejection. A control left showing
+      // a number the server never accepted reads as saved, and the user acts
+      // on it.
+      const restore = () => {
+        event.target.value = task.progress_pct;
+      };
+
       const value = Number(event.target.value);
       if (Number.isNaN(value) || value < 0 || value > 100) {
         showError("Progress must be between 0 and 100.");
+        restore();
         return;
       }
-      await patch(event.target.dataset.id, { progress_pct: value }, onChanged);
+      await patch(event.target.dataset.id, { progress_pct: value }, onChanged, restore);
     });
   });
 
@@ -2409,13 +2429,16 @@ export function renderTasks(container, tasks, options = {}) {
   });
 }
 
-async function patch(id, changes, onChanged) {
+async function patch(id, changes, onChanged, onFail) {
   try {
     clearError();
     await api.updateTask(id, changes);
     await onChanged();
   } catch (err) {
     showError(err.message);
+    // The server rejected it or never answered, so put the control back to
+    // what is actually stored rather than leaving the new value on screen.
+    if (onFail) onFail();
   }
 }
 
