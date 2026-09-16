@@ -3712,10 +3712,22 @@ def test_sign_in_add_task_and_see_it_on_every_screen(live_server):
         page.wait_for_selector("#team-table .task-table")
         assert "Ann" in page.inner_text("#team-table")
 
-        # Dashboard counts it
+        # Dashboard counts it. Assert the tile VALUES, not the labels: the
+        # labels render unconditionally, so asserting on them would pass
+        # against a dashboard showing zeros or stale numbers -- a hollow
+        # assertion in the only end-to-end test is worse than none.
+        # The database is a fresh tmp file holding exactly this one task,
+        # In Progress at 35%, so the numbers are deterministic.
         page.click("button[data-screen=dashboard]")
         page.wait_for_selector(".tiles")
-        assert "Active tasks" in page.inner_text("#dashboard")
+
+        active_tile = page.locator(".tile", has_text="Active tasks")
+        playwright_api.expect(active_tile.locator(".tile-value")).to_have_text("1")
+
+        progress_tile = page.locator(".tile", has_text="Average progress")
+        playwright_api.expect(progress_tile.locator(".tile-value")).to_have_text(
+            "35%"
+        )
 
         browser.close()
 ```
