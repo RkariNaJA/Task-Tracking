@@ -19,17 +19,22 @@
   overflow: hidden;
 }
 
-/* Only the wide My Tasks / Team View tables need a scroll floor; the
-   narrower "Tasks per person" dashboard table shares the .task-table class
-   but has few enough columns to just shrink to fit its panel. */
+/* Only the wide My Tasks / Team View tables need explicit column control —
+   table-layout: fixed makes the <colgroup> in render-tasks.js authoritative
+   instead of letting the browser infer widths from cell content, which is
+   what let the status <select> throw off the whole row's width (see the
+   colgroup() comment in render-tasks.js). The narrower "Tasks per person"
+   dashboard table shares the .task-table class but has no colgroup and few
+   enough columns to keep shrinking to fit its panel under normal auto
+   layout, so it's excluded here. */
 #my-tasks-table .task-table,
 #team-table .task-table {
-  min-width: 720px;
+  table-layout: fixed;
 }
 
 .task-table th,
 .task-table td {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4);
   text-align: left;
   border-bottom: 1px solid var(--color-border-soft);
   vertical-align: middle;
@@ -37,8 +42,16 @@
      line — a plain hyphen like the one in an ISO date is a valid line-break
      point, so without this a date cell can wrap as "2026-" / "09-06".
      The task cell overrides this back to normal below, since its title and
-     note genuinely need to wrap. */
+     note genuinely need to wrap. Combined with table-layout: fixed's exact
+     column widths (see colgroup() in render-tasks.js), a value wider than
+     its column — a long free-text Project name, not a date or the fixed-set
+     Priority/Status values, which are all sized to their real max width —
+     ellipsizes instead of bleeding into the next cell; the matching `title`
+     attribute on those cells (given by / project) shows the full text on
+     hover. */
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .task-table tr:last-child td {
@@ -78,28 +91,46 @@
   letter-spacing: 0.04em;
 }
 
-.cell-title {
+/* .task-table td (0,1,1) is more specific than a bare .cell-title/.cell-note
+   (0,1,0), so the override below has to be qualified the same way to
+   actually win — otherwise the nowrap/ellipsis default silently wins
+   despite this rule appearing later in the file, and the title/note
+   ellipsize instead of wrapping (found happening exactly that way while
+   testing this fix). */
+.task-table .cell-title {
   font-weight: 600;
   white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
-.cell-note {
+.task-table .cell-note {
   color: var(--color-muted);
   font-size: 12px;
   font-weight: 400;
   margin-top: var(--space-1);
-  max-width: 320px;
+  max-width: 240px;
   white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .cell-actions {
   white-space: nowrap;
 }
 
-.cell-progress {
-  min-width: 140px;
+/* The Edit/Delete buttons only need to read as compact row actions, not
+   full-size call-to-action buttons — tightening them (rather than the
+   global button style used by "+ Add Task" etc.) is what buys back the
+   width the legible status control needs, without touching type size. */
+.cell-actions button {
+  padding: var(--space-1) var(--space-3);
 }
 
+/* Not used by render-tasks.js any more — the status cell now tints the
+   .edit-status select itself (below) instead of pairing it with a separate
+   read-only pill, so one control carries both the value and the color cue.
+   Kept for any other view that wants a plain read-only status chip. */
 .pill {
   display: inline-block;
   margin-top: var(--space-1);
@@ -130,6 +161,35 @@
 .pill-cancelled {
   background: var(--color-danger-soft);
   color: var(--color-danger-strong);
+}
+
+/* Same palette as the .pill-* variants above, applied to the edit-status
+   select itself so the control that shows the value also carries the
+   at-a-glance color cue — one control instead of a select-plus-pill pair. */
+.select-not-started {
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+  border-color: var(--color-border);
+}
+.select-in-progress {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+}
+.select-done {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+  border-color: var(--color-success-strong);
+}
+.select-on-hold {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
+  border-color: var(--color-warning-strong);
+}
+.select-cancelled {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+  border-color: var(--color-danger-strong);
 }
 
 .progress {
@@ -168,18 +228,15 @@
 }
 
 .edit-status {
-  /* display: block (rather than the select's native inline-block) makes it
-     start its own line, so the status pill that follows in the same cell
-     always drops below it — independent of the nowrap default above, which
-     only governs inline content and never applies across a block box.
-     min-width is sized off the actual rendered text ("Not Started" measures
-     ~77px in this font/size) plus padding, border and the native dropdown
-     arrow, with headroom for other browsers' arrow rendering. */
-  display: block;
-  min-width: 150px;
-  max-width: 170px;
+  /* Column width comes from the <colgroup> now (190px, sized for the
+     longest option, "Not Started" ≈77px, plus padding/border/arrow room) —
+     the select itself just fills it via the inherited width: 100%. */
+  font-weight: 600;
+  border-width: 1px;
 }
 
+/* Column width comes from the <colgroup> (124px) under table-layout: fixed;
+   max-width here just keeps the number input from stretching to fill it. */
 .edit-progress {
   max-width: 90px;
 }

@@ -12,9 +12,56 @@ const STATUSES = [
   "Cancelled",
 ];
 
-function statusPill(status) {
-  const slug = status.toLowerCase().replaceAll(" ", "-");
-  return `<span class="pill pill-${slug}">${escapeHtml(status)}</span>`;
+function statusSlug(status) {
+  return status.toLowerCase().replaceAll(" ", "-");
+}
+
+// Swap the select's select-<slug> tint class for the given status, leaving
+// edit-status (the change-handler hook) and any other classes untouched.
+function retintStatus(select, status) {
+  // classList is live, so collect the names to drop before mutating it —
+  // removing while forEach walks the same list can skip entries.
+  Array.from(select.classList)
+    .filter((cls) => cls.startsWith("select-"))
+    .forEach((cls) => select.classList.remove(cls));
+  select.classList.add(`select-${statusSlug(status)}`);
+}
+
+// table-layout: fixed needs its column widths declared up front (a <col>
+// per column) rather than left for the browser to infer from cell content.
+// That's deliberate here, not just a style choice: with the browser's
+// normal auto layout, a <select> full of status options and a Task column
+// that wraps free-form text fight over space in a way that reliably
+// mis-measures the status column's real width (verified in the browser —
+// the select rendered at its correct CSS width while its cell was
+// allocated ~110px more than that, pushing Progress/Actions off-screen at
+// 1280px).
+//
+// Every width below is measured against this app's real seeded data (see
+// task-15-report.md, "Fix round 2"), not guessed: e.g. Status is sized to
+// "Not Started" at 14px Plus Jakarta Sans plus the native dropdown arrow,
+// Project to the longest real project name ("Compare PDF Barcode"). Given
+// real content, these 9 columns' honest minimums already sum to more than
+// a 1280px viewport leaves for the table, so Task — the one column that's
+// supposed to wrap — is deliberately generous rather than squeezed to fit;
+// #my-tasks-table/#team-table's overflow-x: auto (table.css) absorbs the
+// rest, the same contained scroll used at phone width, rather than
+// silently truncating a column that shouldn't truncate.
+function colgroup(showOwner) {
+  const owner = showOwner ? '<col style="width:75px" />' : "";
+  return `<colgroup>
+      ${owner}
+      <col style="width:230px" />
+      <col style="width:115px" />
+      <col style="width:190px" />
+      <col style="width:90px" />
+      <col style="width:125px" />
+      <col style="width:125px" />
+      <col style="width:125px" />
+      <col style="width:190px" />
+      <col style="width:124px" />
+      <col style="width:165px" />
+    </colgroup>`;
 }
 
 function progressBar(pct) {
@@ -41,14 +88,17 @@ function row(task, showOwner) {
             : ""
         }
       </td>
-      <td>${escapeHtml(task.given_by)}</td>
-      <td>${escapeHtml(task.project)}</td>
+      <td title="${escapeHtml(task.given_by)}">${escapeHtml(task.given_by)}</td>
+      <td title="${escapeHtml(task.project)}">${escapeHtml(task.project)}</td>
       <td>${escapeHtml(task.priority)}</td>
       <td>${escapeHtml(task.start_date)}</td>
       <td class="cell-due">${escapeHtml(task.due_date)}</td>
       <td>${escapeHtml(task.end_date)}</td>
       <td>
-        <select class="edit-status" data-id="${task.id}">
+        <select
+          class="edit-status select-${statusSlug(task.status)}"
+          data-id="${task.id}"
+        >
           ${STATUSES.map(
             (s) =>
               `<option value="${s}"${
@@ -56,7 +106,6 @@ function row(task, showOwner) {
               }>${s}</option>`
           ).join("")}
         </select>
-        ${statusPill(task.status)}
       </td>
       <td class="cell-progress">
         <input
@@ -89,6 +138,7 @@ export function renderTasks(container, tasks, options = {}) {
 
   container.innerHTML = `
     <table class="task-table">
+      ${colgroup(showOwner)}
       <thead>
         <tr>
           ${showOwner ? "<th>Owner</th>" : ""}
@@ -111,8 +161,15 @@ export function renderTasks(container, tasks, options = {}) {
     select.addEventListener("change", async (event) => {
       const target = event.target;
       const task = tasks.find((t) => String(t.id) === target.dataset.id);
+      // The select carries its own status tint now that there's no separate
+      // pill, so re-tint it the moment the user picks a value rather than
+      // waiting on the round trip — and swap it back if the write fails.
+      retintStatus(target, target.value);
       await patch(target.dataset.id, { status: target.value }, onChanged, () => {
-        if (task) target.value = task.status;
+        if (task) {
+          target.value = task.status;
+          retintStatus(target, task.status);
+        }
       });
     });
   });
