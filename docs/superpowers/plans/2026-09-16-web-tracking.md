@@ -2430,15 +2430,23 @@ export function renderTasks(container, tasks, options = {}) {
 }
 
 async function patch(id, changes, onChanged, onFail) {
+  clearError();
   try {
-    clearError();
     await api.updateTask(id, changes);
+  } catch (err) {
+    // The write did not land — put the control back.
+    showError(err.message);
+    if (onFail) onFail();
+    return;
+  }
+  try {
     await onChanged();
   } catch (err) {
+    // The write DID land. Report the refresh failure, but never revert:
+    // the server holds the new value and the control is already correct.
+    // Reverting here would show a saved value as unsaved, and the user
+    // would redo work the server already has.
     showError(err.message);
-    // The server rejected it or never answered, so put the control back to
-    // what is actually stored rather than leaving the new value on screen.
-    if (onFail) onFail();
   }
 }
 
