@@ -1,29 +1,61 @@
+/* The renderers mount a bare <table class="task-table"> into these
+   containers with no wrapper of their own, so the horizontal-scroll
+   boundary for narrow screens has to live here rather than on the table:
+   a table can't shrink below its content, and without this the whole page
+   would gain horizontal scroll instead of just the table region. */
+#my-tasks-table,
+#team-table {
+  overflow-x: auto;
+  border-radius: var(--radius);
+}
+
 .task-table {
   width: 100%;
   border-collapse: collapse;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
   overflow: hidden;
+}
+
+/* Only the wide My Tasks / Team View tables need a scroll floor; the
+   narrower "Tasks per person" dashboard table shares the .task-table class
+   but has few enough columns to just shrink to fit its panel. */
+#my-tasks-table .task-table,
+#team-table .task-table {
+  min-width: 720px;
 }
 
 .task-table th,
 .task-table td {
-  padding: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   text-align: left;
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-soft);
+  vertical-align: middle;
+}
+
+.task-table tr:last-child td {
+  border-bottom: none;
+}
+
+.task-table tr:hover {
+  background: var(--color-bg);
 }
 
 .task-table th {
+  font-family: var(--font-display);
   font-size: 12px;
+  font-weight: 500;
   color: var(--color-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .task-table tr.is-overdue .cell-due {
-  color: var(--color-danger);
+  color: var(--color-danger-strong);
   font-weight: 600;
 }
 
@@ -31,15 +63,23 @@
   display: inline-block;
   margin-left: var(--space-2);
   padding: 0 var(--space-2);
-  border-radius: 999px;
-  background: var(--color-danger);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-strong);
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cell-title {
+  font-weight: 600;
 }
 
 .cell-note {
   color: var(--color-muted);
   font-size: 12px;
+  font-weight: 400;
   margin-top: var(--space-1);
   max-width: 320px;
 }
@@ -55,42 +95,48 @@
 .pill {
   display: inline-block;
   margin-top: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: 999px;
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-full);
   font-size: 11px;
-  background: var(--color-bg);
+  font-weight: 500;
+  background: var(--color-neutral-soft);
   color: var(--color-muted);
 }
 
+.pill-not-started {
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+}
 .pill-in-progress {
-  background: #e8f0fe;
-  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
 }
 .pill-done {
-  background: #e6f4ec;
-  color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
 }
 .pill-on-hold {
-  background: #fdf3e2;
-  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
 }
 .pill-cancelled {
-  background: #f3e6e4;
-  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
 }
 
 .progress {
   position: relative;
   height: 18px;
   margin-top: var(--space-2);
-  background: var(--color-bg);
-  border-radius: 999px;
+  background: var(--color-neutral-soft);
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: var(--color-accent);
+  background: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent));
+  transition: width 0.3s ease-out;
 }
 
 .progress-label {
@@ -99,12 +145,14 @@
   display: grid;
   place-items: center;
   font-size: 11px;
+  font-weight: 600;
   color: var(--color-text);
+  text-shadow: 0 0 4px var(--color-surface), 0 0 4px var(--color-surface);
 }
 
 .empty {
   color: var(--color-muted);
-  padding: var(--space-5);
+  padding: var(--space-6);
   text-align: center;
   background: var(--color-surface);
   border: 1px dashed var(--color-border);

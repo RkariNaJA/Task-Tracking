@@ -4,6 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Web-Tracking</title>
+    <!-- Webfonts for the warm & approachable visual direction. variables.css
+         keeps a full system-font fallback so the app still looks deliberate
+         if this internal server has no outbound internet access. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="css/variables.css" />
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/layout.css" />
@@ -23,7 +32,7 @@
         <select id="gate-select"></select>
         <label for="gate-new">Or add a new name</label>
         <input id="gate-new" type="text" placeholder="Type your name" />
-        <button id="gate-submit" type="button">Continue</button>
+        <button id="gate-submit" type="button" class="primary">Continue</button>
         <p id="gate-error" class="field-error" hidden></p>
       </div>
     </section>

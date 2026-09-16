@@ -1,13 +1,33 @@
 :root {
-  --color-bg: #f6f7f9;
+  /* Warm & approachable palette, ported from .superdesign/chosen/warm-approachable.html */
+  --color-bg: #fafaf9;
   --color-surface: #ffffff;
-  --color-border: #d9dde3;
-  --color-text: #1c2430;
-  --color-muted: #66707d;
-  --color-accent: #2563eb;
-  --color-danger: #c0392b;
-  --color-warning: #b7791f;
-  --color-success: #1e7f4f;
+  --color-border: #e7e5e4;
+  --color-border-soft: #f0efed;
+  --color-text: #44403c;
+  --color-muted: #78716c;
+
+  /* Brand accent (warm amber). The base tone is for decorative fills and
+     light chips paired with dark text; the "strong" tone is for anywhere
+     the color itself carries text or sits under white text, since the
+     base amber is under 2:1 contrast on white and fails WCAG AA on its own. */
+  --color-accent: #f59e0b;
+  --color-accent-strong: #b45309;
+  --color-accent-soft: #fef3c7;
+
+  --color-success: #10b981;
+  --color-success-strong: #047857;
+  --color-success-soft: #d1fae5;
+
+  --color-warning: #f59e0b;
+  --color-warning-strong: #b45309;
+  --color-warning-soft: #ffedd5;
+
+  --color-danger: #f43f5e;
+  --color-danger-strong: #be123c;
+  --color-danger-soft: #ffe4e6;
+
+  --color-neutral-soft: #f5f5f4;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -15,7 +35,18 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 40px;
 
-  --radius: 6px;
-  --font: -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-full: 999px;
+
+  --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+
+  /* Webfonts first, full system stack after so an offline internal server
+     still renders a deliberate, legible UI if the fonts never load. */
+  --font-display: "Outfit", -apple-system, "Segoe UI", Roboto,
+    "Noto Sans Thai", sans-serif;
+  --font: "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto,
+    "Noto Sans Thai", sans-serif;
 }

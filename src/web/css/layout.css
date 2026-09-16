@@ -1,7 +1,8 @@
 .error-banner {
-  background: var(--color-danger);
+  background: var(--color-danger-strong);
   color: #fff;
   padding: var(--space-3) var(--space-5);
+  font-weight: 500;
 }
 
 .gate {
@@ -9,14 +10,20 @@
   place-items: center;
   min-height: 100vh;
   padding: var(--space-4);
+  background: var(--color-bg);
 }
 
 .gate-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: var(--space-6);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-7);
   width: min(380px, 100%);
+}
+
+.gate-card p {
+  color: var(--color-muted);
 }
 
 .gate-card button {
@@ -28,9 +35,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-6);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
 .app-header-user {
@@ -39,10 +49,14 @@
   gap: var(--space-3);
 }
 
+.app-header-user #current-user {
+  font-weight: 600;
+}
+
 .tabs {
   display: flex;
-  gap: var(--space-1);
-  padding: 0 var(--space-5);
+  gap: var(--space-5);
+  padding: 0 var(--space-6);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
@@ -53,29 +67,48 @@
   border-radius: 0;
   background: none;
   color: var(--color-muted);
+  padding: var(--space-4) var(--space-1);
+  font-weight: 500;
+}
+
+.tab:hover {
+  background: none;
+  border-color: var(--color-border);
+  color: var(--color-text);
 }
 
 .tab.is-active {
-  color: var(--color-accent);
-  border-bottom-color: var(--color-accent);
+  color: var(--color-accent-strong);
+  border-bottom-color: var(--color-accent-strong);
 }
 
 main {
-  padding: var(--space-5);
+  padding: var(--space-6);
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
 }
 
 .screen-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.screen-bar h2 {
+  font-size: 26px;
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 .filters label {

@@ -1,7 +1,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 26, 35, 0.45);
+  background: rgba(68, 64, 60, 0.5);
   display: grid;
   place-items: center;
   padding: var(--space-4);
@@ -11,10 +11,15 @@
 .modal {
   background: var(--color-surface);
   border-radius: var(--radius);
-  padding: var(--space-5);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-6);
   width: min(620px, 100%);
   max-height: 90vh;
   overflow-y: auto;
+}
+
+.modal h2 {
+  margin-bottom: var(--space-2);
 }
 
 .modal-row {
@@ -27,7 +32,7 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 
 @media (max-width: 640px) {
