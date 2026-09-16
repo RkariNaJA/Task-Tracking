@@ -14,13 +14,22 @@
   --color-accent: #f59e0b;
   --color-accent-strong: #b45309;
   --color-accent-soft: #fef3c7;
+  /* Hover state for accent-strong surfaces (button.primary) — kept as its
+     own token even though it currently matches --color-warning-strong's
+     value, since the two mean different things and may diverge later. */
+  --color-accent-strong-hover: #92400e;
 
   --color-success: #10b981;
   --color-success-strong: #047857;
   --color-success-soft: #d1fae5;
 
   --color-warning: #f59e0b;
-  --color-warning-strong: #b45309;
+  /* #b45309 on --color-warning-soft measures ~4.38:1 — just under WCAG AA's
+     4.5:1 for normal text. #92400e on the same background measures ~6.19:1
+     (see task-15-report.md "Fix round 4"), so this is the on-hold pair's
+     actual "strong" text color, distinct from --color-accent-strong even
+     though the two used to share a value. */
+  --color-warning-strong: #92400e;
   --color-warning-soft: #ffedd5;
 
   --color-danger: #f43f5e;
@@ -28,6 +37,12 @@
   --color-danger-soft: #ffe4e6;
 
   --color-neutral-soft: #f5f5f4;
+
+  /* Modal backdrop — --color-text (#44403c) at 50% opacity. Spelled out as
+     rgb() rather than derived from --color-text, since plain CSS custom
+     properties can't apply alpha to another token's value without
+     color-mix(), which isn't assumed here. */
+  --color-backdrop: rgba(68, 64, 60, 0.5);
 
   --space-1: 4px;
   --space-2: 8px;
