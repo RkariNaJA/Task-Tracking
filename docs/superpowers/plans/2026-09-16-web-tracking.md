@@ -50,6 +50,7 @@ Run all commands from the `Web-Tracking/` directory. Tests import from `src/`, w
 | `src/web/css/table.css` | Task table, progress bars, status pills, overdue flag. |
 | `src/web/css/dashboard.css` | Summary tiles and breakdown bars. |
 | `src/web/css/modal.css` | Task form dialog. |
+| `src/web/js/utils.js` | Shared helpers. Holds the project's only HTML escaper. |
 | `src/web/js/api.js` | Every `fetch` call. The only module that knows the API exists. |
 | `src/web/js/state.js` | Current user, cached people list, localStorage access. |
 | `src/web/js/gate.js` | Name gate screen: populate dropdown, accept new name, sign in/out. |
@@ -307,7 +308,7 @@ git commit -m "feat: project skeleton, settings, and database schema"
 **Interfaces:**
 - Consumes: `src.db.connect`, `src.db.init_schema`, the `conn` fixture from Task 1.
 - Produces:
-  - `src.repository.ACTIVE_STATUSES: tuple[str, ...]` — `("Not Started", "In Progress", "On Hold")`
+  - `src.repository._INACTIVE_CLAUSE: str` — `"status NOT IN ('Done', 'Cancelled')"`, the single definition of "not active", reused by every overdue and summary query
   - `src.repository.create_task(conn, data: dict) -> dict` — returns the stored row including `id` and `is_overdue`
   - `src.repository.get_task(conn, task_id: int) -> dict | None`
   - `src.repository.update_task(conn, task_id: int, changes: dict) -> dict | None` — partial; returns `None` if the id does not exist; always refreshes `updated_at`
@@ -454,7 +455,9 @@ checked against TASK_COLUMNS first, never taken from user input directly.
 
 import sqlite3
 
-ACTIVE_STATUSES = ("Not Started", "In Progress", "On Hold")
+# The one definition of "not active". Every overdue and summary query
+# derives from this rather than repeating the literal.
+_INACTIVE_CLAUSE = "status NOT IN ('Done', 'Cancelled')"
 
 TASK_COLUMNS = (
     "owner_name",
@@ -472,10 +475,10 @@ TASK_COLUMNS = (
 
 # Computed at read time so it can never go stale. A task is overdue when it
 # has a deadline in the past and is still active.
-_OVERDUE_SQL = """
+_OVERDUE_SQL = f"""
     CASE WHEN due_date IS NOT NULL
           AND due_date < date('now')
-          AND status NOT IN ('Done', 'Cancelled')
+          AND {_INACTIVE_CLAUSE}
          THEN 1 ELSE 0 END AS is_overdue
 """
 
@@ -689,9 +692,8 @@ def list_tasks(
         params["project"] = project
     if overdue:
         clauses.append(
-            "due_date IS NOT NULL "
-            "AND due_date < date('now') "
-            "AND status NOT IN ('Done', 'Cancelled')"
+            f"due_date IS NOT NULL AND due_date < date('now') "
+            f"AND {_INACTIVE_CLAUSE}"
         )
 
     where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -745,7 +747,7 @@ git commit -m "feat: task filters and people list in the repository layer"
 
 ```python
 {
-    "active_tasks": int,      # status in ACTIVE_STATUSES
+    "active_tasks": int,      # not Done and not Cancelled
     "overdue": int,           # active and past due
     "due_this_week": int,     # active, due between today and today+7 inclusive
     "avg_progress": float,    # mean progress_pct over active tasks, 1 decimal, 0.0 when none
@@ -875,18 +877,15 @@ Expected: 11 failures with `AttributeError: module 'src.repository' has no attri
 Append to `src/repository.py`:
 
 ```python
-_ACTIVE_SQL = "status NOT IN ('Done', 'Cancelled')"
-
-
 def summary(conn: sqlite3.Connection) -> dict:
     """Dashboard aggregates, computed in SQL. The browser never aggregates."""
     active_tasks = conn.execute(
-        f"SELECT COUNT(*) AS c FROM tasks WHERE {_ACTIVE_SQL}"
+        f"SELECT COUNT(*) AS c FROM tasks WHERE {_INACTIVE_CLAUSE}"
     ).fetchone()["c"]
 
     overdue = conn.execute(
         f"SELECT COUNT(*) AS c FROM tasks "
-        f"WHERE due_date IS NOT NULL AND due_date < date('now') AND {_ACTIVE_SQL}"
+        f"WHERE due_date IS NOT NULL AND due_date < date('now') AND {_INACTIVE_CLAUSE}"
     ).fetchone()["c"]
 
     # Inclusive of both today and the seventh day: a deadline today is very
@@ -895,11 +894,11 @@ def summary(conn: sqlite3.Connection) -> dict:
         f"SELECT COUNT(*) AS c FROM tasks "
         f"WHERE due_date IS NOT NULL "
         f"AND due_date >= date('now') AND due_date <= date('now', '+7 days') "
-        f"AND {_ACTIVE_SQL}"
+        f"AND {_INACTIVE_CLAUSE}"
     ).fetchone()["c"]
 
     avg_row = conn.execute(
-        f"SELECT AVG(progress_pct) AS a FROM tasks WHERE {_ACTIVE_SQL}"
+        f"SELECT AVG(progress_pct) AS a FROM tasks WHERE {_INACTIVE_CLAUSE}"
     ).fetchone()
     avg_progress = round(avg_row["a"], 1) if avg_row["a"] is not None else 0.0
 
@@ -1177,7 +1176,7 @@ class PersonCreate(BaseModel):
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `python -m pytest tests/test_schemas.py -v`
-Expected: 22 passed.
+Expected: 21 passed.
 
 - [ ] **Step 5: Commit**
 
@@ -2208,6 +2207,7 @@ git commit -m "feat: frontend shell, API client, and name gate"
 ## Task 9: Task table rendering and inline editing
 
 **Files:**
+- Create: `src/web/js/utils.js`
 - Create: `src/web/js/render-tasks.js`
 - Modify: `src/web/css/table.css`
 - Modify: `src/web/js/init.js` (wire `refreshAll` to render My Tasks)
@@ -2215,12 +2215,34 @@ git commit -m "feat: frontend shell, API client, and name gate"
 **Interfaces:**
 - Consumes: `api.js`, `state.js`, `init.js:showError`.
 - Produces:
+  - `utils.js`: `escapeHtml(value) -> string` — the project's only HTML escaper, shared by every renderer
   - `renderTasks(container, tasks, options)` — `options` is `{ showOwner: boolean, onChanged: function }`
   - `renderMyTasks()` — fetches the current user's tasks and renders them into `#my-tasks-table`
 
 Inline editing sends a `PATCH` with only the changed field. Status and progress are independent, so changing one never touches the other.
 
-- [ ] **Step 1: Write the renderer**
+- [ ] **Step 1: Write the shared escaper**
+
+Every renderer injects task text into HTML strings, so all of them need the
+same escaping. One definition, imported everywhere: a second copy would drift,
+and drift in an escaper is an injection hole.
+
+Create `src/web/js/utils.js`:
+
+```javascript
+// Shared helpers. Imported by every renderer.
+
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+```
+
+- [ ] **Step 2: Write the renderer**
 
 Create `src/web/js/render-tasks.js`:
 
@@ -2228,6 +2250,7 @@ Create `src/web/js/render-tasks.js`:
 import * as api from "./api.js";
 import { getCurrentUser } from "./state.js";
 import { showError, clearError } from "./init.js";
+import { escapeHtml } from "./utils.js";
 
 const STATUSES = [
   "Not Started",
@@ -2236,15 +2259,6 @@ const STATUSES = [
   "On Hold",
   "Cancelled",
 ];
-
-function escapeHtml(value) {
-  if (value === null || value === undefined) return "";
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 function statusPill(status) {
   const slug = status.toLowerCase().replaceAll(" ", "-");
@@ -2396,7 +2410,7 @@ export async function renderMyTasks() {
 }
 ```
 
-- [ ] **Step 2: Write the table CSS**
+- [ ] **Step 3: Write the table CSS**
 
 Replace `src/web/css/table.css`:
 
@@ -2520,7 +2534,7 @@ Replace `src/web/css/table.css`:
 }
 ```
 
-- [ ] **Step 3: Wire it into the boot sequence**
+- [ ] **Step 4: Wire it into the boot sequence**
 
 In `src/web/js/init.js`, replace the stub `refreshAll` and add the import. Keep the import at the bottom of the import block to avoid a circular-import surprise — `render-tasks.js` imports `showError` from this module, and ES modules resolve that cycle correctly only because both are function declarations, not top-level calls.
 
@@ -2535,7 +2549,7 @@ export async function refreshAll() {
 }
 ```
 
-- [ ] **Step 4: Verify in the browser**
+- [ ] **Step 5: Verify in the browser**
 
 Run: `python -m uvicorn src.app:app --port 8000`
 
@@ -2554,10 +2568,10 @@ Sign in as `Ann` and confirm:
 
 Stop the server.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add src/web/js/render-tasks.js src/web/css/table.css src/web/js/init.js
+git add src/web/js/utils.js src/web/js/render-tasks.js src/web/css/table.css src/web/js/init.js
 git commit -m "feat: task table with inline status and progress editing"
 ```
 
@@ -3032,15 +3046,7 @@ Create `src/web/js/render-dashboard.js`:
 ```javascript
 import * as api from "./api.js";
 import { showError, clearError } from "./init.js";
-
-function escapeHtml(value) {
-  if (value === null || value === undefined) return "";
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { escapeHtml } from "./utils.js";
 
 function tile(label, value, tone = "") {
   return `
@@ -3661,7 +3667,8 @@ Generate two or three distinct directions with `iterate-design-draft --mode bran
 Port the approved design into `src/web/css/`. Constraints that must survive the redesign:
 
 - **Ids and `data-` attributes in `index.html` must not change.** Every JavaScript module selects by id or `data-screen`; renaming one silently breaks a screen.
-- The generated class names used by the renderers must keep working: `task-table`, `pill`, `pill-<status-slug>`, `progress`, `progress-fill`, `progress-label`, `is-overdue`, `flag-overdue`, `tile`, `tile-value`, `tile-label`, `tone-danger`, `tone-warning`, `bar-row`, `bar-label`, `bar-track`, `bar-fill`, `bar-count`, `panel`, `panel-pair`, `tiles`, `empty`, `modal-backdrop`, `modal`, `modal-row`, `modal-actions`, `screen`, `tab`, `is-active`, `filters`, `field-error`, `error-banner`, `gate`, `gate-card`.
+- **Any class name that appears inside a `querySelectorAll` in `src/web/js/` is a behavioral hook, not decoration.** Dropping one silently kills a feature while every test still passes. Before changing a class name, grep for it under `src/web/js/`.
+- The class names used by the renderers must keep working: `task-table`, `pill`, `pill-<status-slug>`, `progress`, `progress-fill`, `progress-label`, `is-overdue`, `flag-overdue`, `cell-title`, `cell-note`, `cell-due`, `cell-actions`, `cell-progress`, `edit-status`, `edit-progress`, `act-edit`, `act-delete`, `tile`, `tile-value`, `tile-label`, `tone-danger`, `tone-warning`, `bar-row`, `bar-label`, `bar-track`, `bar-fill`, `bar-count`, `panel`, `panel-pair`, `tiles`, `empty`, `modal-backdrop`, `modal`, `modal-row`, `modal-actions`, `screen`, `screen-bar`, `tab`, `tabs`, `is-active`, `filters`, `field-error`, `error-banner`, `gate`, `gate-card`, `app-header`, `app-header-user`, `primary`.
 - Overdue must stay legible without relying on color alone — keep the "Overdue" text flag, since a red date is invisible to a red-green colorblind reader.
 - Progress percentages must stay readable as numbers, not only as bar lengths.
 - Keep the layout usable at 1280px and at phone width.
