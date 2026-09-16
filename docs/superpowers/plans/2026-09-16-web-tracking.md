@@ -1958,6 +1958,17 @@ export async function refreshAll() {
   clearError();
 }
 
+// Each screen re-renders when its tab is shown. Without this, an inline edit
+// in My Tasks would leave the Dashboard tiles and the Team View rows stale
+// until a reload -- and a stale number is worse than no number, because
+// someone acts on it. Refreshing on show also keeps a one-field edit to a
+// single request, which calling refreshAll() from every edit would not.
+const RENDERERS = {
+  "my-tasks": renderMyTasks,
+  team: renderTeam,
+  dashboard: renderDashboard,
+};
+
 function initTabs() {
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -1970,6 +1981,9 @@ function initTabs() {
       document.querySelectorAll(".screen").forEach((screen) => {
         screen.hidden = screen.id !== `screen-${target}`;
       });
+
+      const render = RENDERERS[target];
+      if (render) render();
     });
   });
 }
