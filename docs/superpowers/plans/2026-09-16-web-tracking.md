@@ -3507,6 +3507,11 @@ Expected: `Seeded 5 demo tasks into ...tasks.db`
 
 Run: `scripts\run.bat`, then open `http://127.0.0.1:8000/`, sign in as `Ann`, and confirm the dashboard shows 4 active tasks, 1 overdue and 1 due this week.
 
+Those counts assume the database was empty before seeding. The dashboard is
+team-wide by design, so any pre-existing tasks are counted too and the numbers
+will legitimately be higher. If you are re-running this check, move the existing
+`tasks.db` aside rather than deleting rows from it.
+
 - [ ] **Step 4: Write the README**
 
 Create `README.md`:
