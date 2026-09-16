@@ -23,9 +23,15 @@ export async function refreshAll() {
   await renderDashboard();
 }
 
+const RENDERERS = {
+  "my-tasks": renderMyTasks,
+  team: renderTeam,
+  dashboard: renderDashboard,
+};
+
 function initTabs() {
   document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
+    tab.addEventListener("click", async () => {
       document
         .querySelectorAll(".tab")
         .forEach((other) => other.classList.remove("is-active"));
@@ -35,6 +41,15 @@ function initTabs() {
       document.querySelectorAll(".screen").forEach((screen) => {
         screen.hidden = screen.id !== `screen-${target}`;
       });
+
+      const render = RENDERERS[target];
+      if (render) {
+        try {
+          await render();
+        } catch (err) {
+          showError(err.message);
+        }
+      }
     });
   });
 }
