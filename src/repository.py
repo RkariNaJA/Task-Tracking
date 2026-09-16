@@ -1,0 +1,101 @@
+"""Every SQL statement in this project.
+
+This is the database swap point. Route handlers call these functions and
+receive plain dictionaries; they never see a cursor or a connection.
+Moving to SQL Server means rewriting the queries here and the connection in
+db.py -- app.py, schemas.py and the frontend do not change.
+
+All queries are parameterized. Column names used in dynamic SQL are always
+checked against TASK_COLUMNS first, never taken from user input directly.
+"""
+
+import sqlite3
+
+# The one definition of "not active". Every overdue and summary query
+# derives from this rather than repeating the literal.
+_INACTIVE_CLAUSE = "status NOT IN ('Done', 'Cancelled')"
+
+TASK_COLUMNS = (
+    "owner_name",
+    "title",
+    "description",
+    "given_by",
+    "project",
+    "priority",
+    "status",
+    "progress_pct",
+    "start_date",
+    "due_date",
+    "end_date",
+)
+
+# Computed at read time so it can never go stale. A task is overdue when it
+# has a deadline in the past and is still active.
+_OVERDUE_SQL = f"""
+    CASE WHEN due_date IS NOT NULL
+          AND due_date < date('now')
+          AND {_INACTIVE_CLAUSE}
+         THEN 1 ELSE 0 END AS is_overdue
+"""
+
+_SELECT_TASK = f"SELECT *, {_OVERDUE_SQL} FROM tasks"
+
+
+def _row_to_dict(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    data = dict(row)
+    data["is_overdue"] = bool(data["is_overdue"])
+    return data
+
+
+def _check_columns(names) -> None:
+    unknown = set(names) - set(TASK_COLUMNS)
+    if unknown:
+        raise ValueError(f"unknown task column(s): {sorted(unknown)}")
+
+
+def create_task(conn: sqlite3.Connection, data: dict) -> dict:
+    """Insert a task and return the stored row."""
+    values = {k: v for k, v in data.items() if k in TASK_COLUMNS}
+    _check_columns(data.keys())
+
+    columns = ", ".join(values)
+    placeholders = ", ".join(f":{name}" for name in values)
+    cursor = conn.execute(
+        f"INSERT INTO tasks ({columns}) VALUES ({placeholders})", values
+    )
+    conn.commit()
+    return get_task(conn, cursor.lastrowid)
+
+
+def get_task(conn: sqlite3.Connection, task_id: int) -> dict | None:
+    row = conn.execute(f"{_SELECT_TASK} WHERE id = ?", (task_id,)).fetchone()
+    return _row_to_dict(row)
+
+
+def update_task(conn: sqlite3.Connection, task_id: int, changes: dict) -> dict | None:
+    """Apply a partial update. Returns None if the task does not exist."""
+    if get_task(conn, task_id) is None:
+        return None
+
+    _check_columns(changes.keys())
+    if not changes:
+        return get_task(conn, task_id)
+
+    assignments = ", ".join(f"{name} = :{name}" for name in changes)
+    params = dict(changes)
+    params["task_id"] = task_id
+    conn.execute(
+        f"UPDATE tasks SET {assignments}, updated_at = datetime('now') "
+        "WHERE id = :task_id",
+        params,
+    )
+    conn.commit()
+    return get_task(conn, task_id)
+
+
+def delete_task(conn: sqlite3.Connection, task_id: int) -> bool:
+    cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    conn.commit()
+    return cursor.rowcount > 0
