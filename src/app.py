@@ -131,8 +131,25 @@ def delete_task(task_id: int, conn: sqlite3.Connection = Depends(get_db)):
 
 
 @app.get("/api/people")
-def list_people(conn: sqlite3.Connection = Depends(get_db)):
-    return repo.list_people(conn)
+def list_people(
+    include_archived: bool = False, conn: sqlite3.Connection = Depends(get_db)
+):
+    """Active names only by default -- the shape pickers rely on.
+
+    include_archived=true is a lens onto everyone instead: the management
+    panel and the Team View person filter need to show who is archived, so
+    a bare array of names would not carry enough information for them. The
+    active set is fetched a second time (not derived from the archived
+    flag on a joined query -- there isn't one at the SQL layer here) purely
+    to mark each name; both calls stay inside repo.list_people, so no SQL
+    leaks into this module.
+    """
+    if not include_archived:
+        return repo.list_people(conn)
+
+    all_people = repo.list_people(conn, include_archived=True)
+    active = set(repo.list_people(conn))
+    return [{"name": name, "active": name in active} for name in all_people]
 
 
 @app.post("/api/people", status_code=201)
@@ -140,6 +157,22 @@ def add_person(
     person: schemas.PersonCreate, conn: sqlite3.Connection = Depends(get_db)
 ):
     return {"name": repo.add_person(conn, person.name)}
+
+
+@app.patch("/api/people/{name}")
+def set_person_active(
+    name: str,
+    changes: schemas.PersonActiveUpdate,
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """Archive or restore a person. Adds no roles or permission checks --
+    that is deliberately out of scope until AD login owns the permission
+    question; this only changes whether the name is offered when assigning
+    new work. Existing tasks are untouched."""
+    canonical = repo.set_person_active(conn, name, changes.active)
+    if canonical is None:
+        raise HTTPException(status_code=404, detail="Person not found")
+    return {"name": canonical, "active": changes.active}
 
 
 @app.get("/api/summary")
