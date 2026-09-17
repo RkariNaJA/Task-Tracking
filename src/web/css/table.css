@@ -161,31 +161,34 @@
 /* Same palette the .pill-* variants used before the status-collapse rewrite,
    applied to the edit-status
    select itself so the control that shows the value also carries the
-   at-a-glance color cue — one control instead of a select-plus-pill pair. */
+   at-a-glance color cue — one control instead of a select-plus-pill pair.
+   Pulled from the --status-*-fill/text/soft tokens in variables.css, the
+   same ones the dashboard donut uses, so the table and the chart agree on
+   what each status looks like. */
 .select-not-started {
-  background: var(--color-neutral-soft);
-  color: var(--color-muted);
-  border-color: var(--color-border);
+  background: var(--status-not-started-soft);
+  color: var(--status-not-started-text);
+  border-color: var(--status-not-started-text);
 }
 .select-in-progress {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-  border-color: var(--color-accent-strong);
+  background: var(--status-in-progress-soft);
+  color: var(--status-in-progress-text);
+  border-color: var(--status-in-progress-text);
 }
 .select-done {
-  background: var(--color-success-soft);
-  color: var(--color-success-strong);
-  border-color: var(--color-success-strong);
+  background: var(--status-done-soft);
+  color: var(--status-done-text);
+  border-color: var(--status-done-text);
 }
 .select-on-hold {
-  background: var(--color-warning-soft);
-  color: var(--color-warning-strong);
-  border-color: var(--color-warning-strong);
+  background: var(--status-on-hold-soft);
+  color: var(--status-on-hold-text);
+  border-color: var(--status-on-hold-text);
 }
 .select-cancelled {
-  background: var(--color-danger-soft);
-  color: var(--color-danger-strong);
-  border-color: var(--color-danger-strong);
+  background: var(--status-cancelled-soft);
+  color: var(--status-cancelled-text);
+  border-color: var(--status-cancelled-text);
 }
 
 .progress {

@@ -1,6 +1,7 @@
 import * as api from "./api.js";
 import { showError } from "./init.js";
 import { escapeHtml } from "./utils.js";
+import { renderStatusDonut, initStatusDonut } from "./donut.js";
 
 function tile(label, value, tone = "") {
   return `
@@ -86,13 +87,15 @@ export async function renderDashboard() {
       <div class="panel-pair">
         <section class="panel">
           <h3>By status</h3>
-          ${barChart(s.by_status, "status")}
+          ${renderStatusDonut(s.by_status)}
         </section>
         <section class="panel">
           <h3>By project</h3>
           ${barChart(s.by_project, "project")}
         </section>
       </div>`;
+
+    initStatusDonut(container);
   } catch (err) {
     showError(err.message);
     container.innerHTML = "";

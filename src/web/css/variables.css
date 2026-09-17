@@ -38,6 +38,44 @@
 
   --color-neutral-soft: #f5f5f4;
 
+  /* One status color language, shared by the dashboard donut and the table's
+     status pills/select tints -- same hue per status everywhere, differing
+     only in lightness for the role (a small saturated "fill" for the chart
+     segment vs. a soft background + strong text pair for the pill/select).
+     Validated as a set: all five fills clear 3:1 against white for a chart
+     mark, all five text/soft pairs clear 4.5:1 WCAG AA, and the fixed slice
+     order Not Started/In Progress/Done/On Hold/Cancelled keeps every
+     adjacent pair (including the amber/indigo split and the Done/Cancelled
+     pair) colorblind-separable. Kept as their own tokens rather than reused
+     from the existing --color-warning and --color-success tokens even
+     where a value currently coincides, since these mean "this status"
+     specifically and the shared tokens mean unrelated things (tone-warning
+     tiles, the archived-person pill) that must be free to diverge later. */
+  --status-not-started-fill: #6b7280;
+  --status-not-started-text: #475569;
+  --status-not-started-soft: #f1f5f9;
+
+  --status-in-progress-fill: #d97706;
+  --status-in-progress-text: #b45309;
+  --status-in-progress-soft: #fef3c7;
+
+  --status-done-fill: #047857;
+  --status-done-text: #047857;
+  --status-done-soft: #d1fae5;
+
+  /* Moves from amber to indigo -- the old On Hold pill sat at ΔE 8.5 from
+     In Progress (both dark amber) against a colorblind-separation floor of
+     15, and its own text/soft pair measured 4.38:1, just under WCAG AA's
+     4.5:1. Indigo fixes both: it separates cleanly from In Progress and its
+     text/soft pair measures 8.06:1. */
+  --status-on-hold-fill: #4338ca;
+  --status-on-hold-text: #3730a3;
+  --status-on-hold-soft: #e0e7ff;
+
+  --status-cancelled-fill: #be123c;
+  --status-cancelled-text: #be123c;
+  --status-cancelled-soft: #ffe4e6;
+
   /* Modal backdrop — --color-text (#44403c) at 50% opacity. Spelled out as
      rgb() rather than derived from --color-text, since plain CSS custom
      properties can't apply alpha to another token's value without
