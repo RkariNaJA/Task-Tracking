@@ -38,8 +38,24 @@ CREATE TABLE IF NOT EXISTS people (
 
 
 def connect(db_path: str) -> sqlite3.Connection:
-    """Open a connection with dict-like rows."""
-    conn = sqlite3.connect(db_path)
+    """Open a connection with dict-like rows.
+
+    check_same_thread=False: FastAPI runs get_db (a sync generator
+    dependency) and the sync route handler that consumes its connection on
+    anyio's worker thread pool, and does not guarantee the two run on the
+    same worker thread. Without this flag sqlite3 enforces thread
+    affinity and raises ProgrammingError as soon as the handler's thread
+    differs from the thread that opened the connection -- which happens
+    intermittently, only once requests actually overlap.
+    This is safe here, not a blanket "disable safety" switch: get_conn()
+    below opens one connection per request and closes it before the
+    response is sent, so the dependency thread and the handler thread
+    touch that connection sequentially, one after the other, never
+    concurrently. Nothing about this lets two threads use a connection at
+    the same time -- it only stops sqlite3 enforcing an affinity that
+    FastAPI's threadpool was already legitimately breaking.
+    """
+    conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
 
