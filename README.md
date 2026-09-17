@@ -30,12 +30,24 @@ demo task rather than replacing the first.
 | Sign-in gate | Pick your name, or type a new one. Remembered in the browser. |
 | My Tasks | Your own tasks. Status and progress are editable inline. |
 | Team View | Everyone's tasks, filtered by person, status, project or overdue. |
-| Dashboard | Team-wide totals: active, overdue, due this week, average progress, and a per-person breakdown. |
+| Dashboard | Team-wide totals: active, overdue, due this week, average progress, a per-person breakdown, a status donut and a project bar chart. |
 
 The Dashboard is deliberately team-wide rather than per-person — it is the
 lead's view of who is loaded and who is stalled. My Tasks is the personal one.
 
 Screenshots of all four live in [`docs/images/`](docs/images/).
+
+Status is a donut because five fixed categories summing to a whole is the
+at-a-glance part-to-whole case; projects stay a bar chart because they grow
+unbounded and a pie of many projects is unreadable. Slice order is fixed and
+semantic, not sorted by count, so a status keeps its colour and position
+however big its slice is — and that order is what keeps adjacent colours
+separable for colourblind readers.
+
+Each status wears one hue everywhere, in `--status-*` tokens in
+`src/web/css/variables.css`. Chart fills and pill text share the hue and
+differ only in lightness for their role. Change them together or the table
+and the chart will disagree.
 
 ## How it works
 
