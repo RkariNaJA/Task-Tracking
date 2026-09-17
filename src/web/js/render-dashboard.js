@@ -1,12 +1,12 @@
 import * as api from "./api.js";
-import { showError, clearError } from "./init.js";
+import { showError } from "./init.js";
 import { escapeHtml } from "./utils.js";
 
 function tile(label, value, tone = "") {
   return `
-    <div class="tile ${tone}">
-      <div class="tile-value">${value}</div>
-      <div class="tile-label">${label}</div>
+    <div class="tile ${escapeHtml(tone)}">
+      <div class="tile-value">${escapeHtml(value)}</div>
+      <div class="tile-label">${escapeHtml(label)}</div>
     </div>`;
 }
 
@@ -68,7 +68,6 @@ function perPersonTable(rows) {
 export async function renderDashboard() {
   const container = document.getElementById("dashboard");
   try {
-    clearError();
     const s = await api.getSummary();
 
     container.innerHTML = `

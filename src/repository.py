@@ -146,10 +146,23 @@ def list_people(conn: sqlite3.Connection) -> list[str]:
 
 
 def add_person(conn: sqlite3.Connection, name: str) -> str:
-    """Record a team member's name. Safe to call with a name already stored."""
+    """Record a team member's name. Safe to call with a name already stored.
+
+    Matching is case-insensitive so "ann" and "Ann" resolve to one person:
+    if a name already exists under any casing, that stored spelling is
+    returned unchanged rather than inserting a second row. This is done
+    with a Python-side comparison (not `COLLATE NOCASE`) so the behavior
+    doesn't depend on a SQLite-specific collation that would need
+    reproducing during the SQL Server migration.
+    """
     cleaned = (name or "").strip()
     if not cleaned:
         raise ValueError("name must not be empty")
+
+    existing = list_people(conn)
+    for stored in existing:
+        if stored.lower() == cleaned.lower():
+            return stored
 
     conn.execute("INSERT OR IGNORE INTO people (name) VALUES (?)", (cleaned,))
     conn.commit()

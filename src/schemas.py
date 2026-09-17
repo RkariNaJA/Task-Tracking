@@ -9,6 +9,9 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 Priority = Literal["High", "Medium", "Low"]
+# Paired with STATUSES in src/web/js/utils.js -- changing the list here
+# without updating that copy leaves the <select> without a matching
+# <option>, which silently corrupts data (see the comment on STATUSES).
 Status = Literal["Not Started", "In Progress", "Done", "On Hold", "Cancelled"]
 
 

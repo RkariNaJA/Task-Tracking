@@ -45,6 +45,7 @@ function initTabs() {
       const render = RENDERERS[target];
       if (render) {
         try {
+          clearError();
           await render();
         } catch (err) {
           showError(err.message);

@@ -43,11 +43,16 @@ export function initGate(onSignIn) {
     }
 
     try {
-      if (typed) await api.addPerson(typed);
-      setCurrentUser(name);
+      // The server is the source of truth for spelling: if `typed` matches
+      // an existing person under a different casing, addPerson() returns
+      // that stored spelling rather than the one just typed. Using the
+      // response (not `name`) keeps owner_name writes on one canonical
+      // spelling regardless of what the user typed.
+      const canonical = typed ? (await api.addPerson(typed)).name : name;
+      setCurrentUser(canonical);
       newName().value = "";
       hideGate();
-      await onSignIn(name);
+      await onSignIn(canonical);
     } catch (err) {
       showFieldError(err.message);
     }

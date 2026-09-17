@@ -184,3 +184,11 @@ def test_add_person_trims_whitespace(conn):
 def test_add_person_rejects_blank_name(conn):
     with pytest.raises(ValueError):
         repo.add_person(conn, "   ")
+
+
+def test_add_person_dedups_case_insensitively(conn):
+    first = repo.add_person(conn, "Ann")
+    second = repo.add_person(conn, "ann")
+    assert first == "Ann"
+    assert second == "Ann"
+    assert repo.list_people(conn) == ["Ann"]

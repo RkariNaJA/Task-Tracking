@@ -158,43 +158,8 @@
   padding: var(--space-1) var(--space-3);
 }
 
-/* Not used by render-tasks.js any more — the status cell now tints the
-   .edit-status select itself (below) instead of pairing it with a separate
-   read-only pill, so one control carries both the value and the color cue.
-   Kept for any other view that wants a plain read-only status chip. */
-.pill {
-  display: inline-block;
-  margin-top: var(--space-1);
-  padding: 3px var(--space-3);
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 500;
-  background: var(--color-neutral-soft);
-  color: var(--color-muted);
-}
-
-.pill-not-started {
-  background: var(--color-neutral-soft);
-  color: var(--color-muted);
-}
-.pill-in-progress {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-}
-.pill-done {
-  background: var(--color-success-soft);
-  color: var(--color-success-strong);
-}
-.pill-on-hold {
-  background: var(--color-warning-soft);
-  color: var(--color-warning-strong);
-}
-.pill-cancelled {
-  background: var(--color-danger-soft);
-  color: var(--color-danger-strong);
-}
-
-/* Same palette as the .pill-* variants above, applied to the edit-status
+/* Same palette the .pill-* variants used before the status-collapse rewrite,
+   applied to the edit-status
    select itself so the control that shows the value also carries the
    at-a-glance color cue — one control instead of a select-plus-pill pair. */
 .select-not-started {

@@ -1,16 +1,8 @@
 import * as api from "./api.js";
 import { getCurrentUser } from "./state.js";
 import { showError, clearError } from "./init.js";
-import { escapeHtml } from "./utils.js";
+import { escapeHtml, STATUSES } from "./utils.js";
 import { openTaskForm } from "./form.js";
-
-const STATUSES = [
-  "Not Started",
-  "In Progress",
-  "Done",
-  "On Hold",
-  "Cancelled",
-];
 
 function statusSlug(status) {
   return status.toLowerCase().replaceAll(" ", "-");
@@ -246,7 +238,6 @@ async function patch(id, changes, onChanged, onFail) {
 export async function renderMyTasks() {
   const container = document.getElementById("my-tasks-table");
   try {
-    clearError();
     const tasks = await api.listTasks({ owner: getCurrentUser() });
     renderTasks(container, tasks, { showOwner: false, onChanged: renderMyTasks });
   } catch (err) {

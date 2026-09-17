@@ -143,6 +143,14 @@ def test_post_blank_person_returns_422(client):
     assert client.post("/api/people", json={"name": "   "}).status_code == 422
 
 
+def test_post_person_returns_canonical_spelling_for_existing_name(client):
+    client.post("/api/people", json={"name": "Ann"})
+    response = client.post("/api/people", json={"name": "ann"})
+    assert response.status_code == 201
+    assert response.json() == {"name": "Ann"}
+    assert client.get("/api/people").json() == ["Ann"]
+
+
 def test_summary_shape_on_empty_database(client):
     body = client.get("/api/summary").json()
     assert set(body) == {

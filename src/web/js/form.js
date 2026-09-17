@@ -1,8 +1,7 @@
 import * as api from "./api.js";
 import { getCurrentUser, getPeople } from "./state.js";
-import { escapeHtml } from "./utils.js";
+import { escapeHtml, STATUSES } from "./utils.js";
 
-const STATUSES = ["Not Started", "In Progress", "Done", "On Hold", "Cancelled"];
 const PRIORITIES = ["High", "Medium", "Low"];
 
 // Every user-supplied value in this form is injected into an HTML string,
@@ -88,7 +87,7 @@ export function openTaskForm(task, onSaved) {
                 min="0"
                 max="100"
                 step="5"
-                value="${data.progress_pct}"
+                value="${value(data.progress_pct)}"
               />
             </div>
           </div>

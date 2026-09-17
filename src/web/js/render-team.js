@@ -1,33 +1,27 @@
 import * as api from "./api.js";
-import { getPeople } from "./state.js";
+import { setPeople } from "./state.js";
 import { renderTasks } from "./render-tasks.js";
-import { showError, clearError } from "./init.js";
-import { escapeHtml } from "./utils.js";
-
-const STATUSES = ["Not Started", "In Progress", "Done", "On Hold", "Cancelled"];
+import { showError } from "./init.js";
+import { escapeHtml, STATUSES } from "./utils.js";
 
 let filters = { owner: "", status: "", project: "", overdue: false };
-let filtersDrawn = false;
+let filterBarDrawn = false;
 
 function projectsFrom(tasks) {
   return [...new Set(tasks.map((t) => t.project).filter(Boolean))].sort();
 }
 
-function drawFilters(projects) {
+// The static parts of the filter bar -- Status, Overdue, Clear -- plus
+// empty Person/Project selects, drawn once. Person and Project options are
+// filled in by syncOptions() below, on this call and every one after, so
+// they never depend on this initial draw for their content.
+function drawFilterShell() {
   const bar = document.getElementById("team-filters");
   bar.innerHTML = `
     <div>
       <label for="filter-owner">Person</label>
       <select id="filter-owner">
         <option value="">All</option>
-        ${getPeople()
-          .map(
-            (n) =>
-              `<option value="${escapeHtml(n)}"${
-                filters.owner === n ? " selected" : ""
-              }>${escapeHtml(n)}</option>`
-          )
-          .join("")}
       </select>
     </div>
     <div>
@@ -44,14 +38,6 @@ function drawFilters(projects) {
       <label for="filter-project">Project</label>
       <select id="filter-project">
         <option value="">All</option>
-        ${projects
-          .map(
-            (p) =>
-              `<option value="${escapeHtml(p)}"${
-                filters.project === p ? " selected" : ""
-              }>${escapeHtml(p)}</option>`
-          )
-          .join("")}
       </select>
     </div>
     <div>
@@ -82,24 +68,73 @@ function drawFilters(projects) {
     .addEventListener("change", (e) => update("overdue", e.target.checked));
   document.getElementById("filter-clear").addEventListener("click", () => {
     filters = { owner: "", status: "", project: "", overdue: false };
-    filtersDrawn = false;
     renderTeam();
   });
+}
+
+// Rebuild a <select>'s options only when the option set actually changed,
+// so a render triggered elsewhere on the page doesn't disturb an open
+// dropdown or reset a selection the user hasn't touched. The currently
+// selected value is preserved across a rebuild; if it no longer appears in
+// the new set, the filter resets to "All" so the select and `filters`
+// can't disagree.
+function syncOptions(select, values, filterKey) {
+  const current = Array.from(select.options)
+    .map((o) => o.value)
+    .filter((v) => v !== "");
+  if (
+    current.length === values.length &&
+    current.every((v, i) => v === values[i])
+  ) {
+    return;
+  }
+
+  const selectedValue = filters[filterKey];
+  select.innerHTML =
+    `<option value="">All</option>` +
+    values
+      .map(
+        (v) =>
+          `<option value="${escapeHtml(v)}"${
+            v === selectedValue ? " selected" : ""
+          }>${escapeHtml(v)}</option>`
+      )
+      .join("");
+
+  if (selectedValue && !values.includes(selectedValue)) {
+    filters[filterKey] = "";
+    select.value = "";
+  }
 }
 
 export async function renderTeam() {
   const container = document.getElementById("team-table");
   try {
-    clearError();
     const tasks = await api.listTasks(filters);
 
-    if (!filtersDrawn) {
-      // Project options come from the unfiltered set so a filter can never
-      // remove the option needed to undo it.
-      const all = await api.listTasks({});
-      drawFilters(projectsFrom(all));
-      filtersDrawn = true;
+    if (!filterBarDrawn) {
+      drawFilterShell();
+      filterBarDrawn = true;
     }
+
+    // Recomputed on every render, not just the first, so a project or
+    // person introduced by a task added elsewhere (or by another person
+    // signing in) appears in these filters without a reload. Project
+    // options come from the unfiltered set so a filter can never remove
+    // the option needed to undo it. The people cache is refreshed here too
+    // -- populatePeople() only runs at boot and switch-user, but the
+    // backend auto-registers a task's owner as a person on every create.
+    const [all, people] = await Promise.all([
+      api.listTasks({}),
+      api.listPeople(),
+    ]);
+    setPeople(people);
+    syncOptions(document.getElementById("filter-owner"), people, "owner");
+    syncOptions(
+      document.getElementById("filter-project"),
+      projectsFrom(all),
+      "project"
+    );
 
     renderTasks(container, tasks, { showOwner: true, onChanged: renderTeam });
   } catch (err) {
