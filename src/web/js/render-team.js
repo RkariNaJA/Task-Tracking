@@ -120,8 +120,14 @@ function syncOptions(select, values, filterKey) {
 // syncOptions does) because a plain option's value can't carry the
 // archived flag -- reading values back would never notice an archive/
 // restore toggle for a name that was already in the list.
+//
+// Built with JSON.stringify, not a `${name}:${active}` join: names are free
+// text, so a name containing ":" or "|" could collide with the separator
+// and make two different lists produce the same signature (the same
+// reasoning as keyFor() in render-dashboard.js). JSON.stringify escapes
+// anything inside each member, so it can't collide.
 function syncOwnerOptions(select, people) {
-  const signature = people.map((p) => `${p.name}:${p.active}`).join("|");
+  const signature = JSON.stringify(people.map((p) => [p.name, p.active]));
   if (select.dataset.signature === signature) {
     return;
   }
