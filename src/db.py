@@ -31,8 +31,9 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks (status);
 CREATE INDEX IF NOT EXISTS idx_tasks_due    ON tasks (due_date);
 
 CREATE TABLE IF NOT EXISTS people (
-    id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    name   TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1
 );
 """
 
@@ -63,7 +64,27 @@ def connect(db_path: str) -> sqlite3.Connection:
 def init_schema(conn: sqlite3.Connection) -> None:
     """Create tables and indexes if they are not already present."""
     conn.executescript(SCHEMA)
+    _ensure_people_active_column(conn)
     conn.commit()
+
+
+def _ensure_people_active_column(conn: sqlite3.Connection) -> None:
+    """Add `people.active` to a database created before this column existed.
+
+    CREATE TABLE IF NOT EXISTS leaves an existing table's shape alone, so a
+    database from before the archive feature has a `people` table with no
+    `active` column. PRAGMA table_info reports the columns that actually
+    exist, and ALTER TABLE ... ADD COLUMN backfills every existing row with
+    the default (1 = active), which is exactly what a pre-existing person
+    should be. A no-op once the column is present, so calling this on every
+    server start (init_schema runs on the first request of every start) is
+    safe.
+    """
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(people)")}
+    if "active" not in columns:
+        conn.execute(
+            "ALTER TABLE people ADD COLUMN active INTEGER NOT NULL DEFAULT 1"
+        )
 
 
 @contextmanager

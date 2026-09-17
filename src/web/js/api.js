@@ -61,9 +61,20 @@ export const updateTask = (id, changes) =>
 
 export const deleteTask = (id) => request(`/tasks/${id}`, { method: "DELETE" });
 
-export const listPeople = () => request("/people");
+// Active people only by default. Pass true for a lens onto everyone --
+// the response shape then changes from a bare string array to
+// [{ name, active }], which is what the Team View filter and the "Manage
+// people" panel need to mark who is archived.
+export const listPeople = (includeArchived = false) =>
+  request(`/people${includeArchived ? "?include_archived=true" : ""}`);
 
 export const addPerson = (name) =>
   request("/people", { method: "POST", body: JSON.stringify({ name }) });
+
+export const setPersonActive = (name, active) =>
+  request(`/people/${encodeURIComponent(name)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ active }),
+  });
 
 export const getSummary = () => request("/summary");

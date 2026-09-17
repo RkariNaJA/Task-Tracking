@@ -140,8 +140,16 @@ def list_tasks(
     return [_row_to_dict(row) for row in rows]
 
 
-def list_people(conn: sqlite3.Connection) -> list[str]:
-    rows = conn.execute("SELECT name FROM people ORDER BY name").fetchall()
+def list_people(conn: sqlite3.Connection, include_archived: bool = False) -> list[str]:
+    """List known people, ordered by name.
+
+    Active only by default -- pickers used to assign new work (the sign-in
+    gate, the task form's owner field) must not offer someone who has left.
+    Pass include_archived=True for a lens onto everyone, active or not, such
+    as a filter that needs to find a departed person's existing tasks.
+    """
+    where = "" if include_archived else " WHERE active = 1"
+    rows = conn.execute(f"SELECT name FROM people{where} ORDER BY name").fetchall()
     return [row["name"] for row in rows]
 
 
@@ -154,12 +162,19 @@ def add_person(conn: sqlite3.Connection, name: str) -> str:
     with a Python-side comparison (not `COLLATE NOCASE`) so the behavior
     doesn't depend on a SQLite-specific collation that would need
     reproducing during the SQL Server migration.
+
+    Looks across archived people too (include_archived=True), and never
+    touches `active`: an archived person re-entered here -- at the gate, or
+    as a task owner -- must stay archived. Reactivation is only ever the
+    explicit action in set_person_active; if this looked at active people
+    only, re-typing an archived name would silently un-archive them just by
+    slipping past a match, which would make the whole feature undo itself.
     """
     cleaned = (name or "").strip()
     if not cleaned:
         raise ValueError("name must not be empty")
 
-    existing = list_people(conn)
+    existing = list_people(conn, include_archived=True)
     for stored in existing:
         if stored.lower() == cleaned.lower():
             return stored
@@ -167,6 +182,30 @@ def add_person(conn: sqlite3.Connection, name: str) -> str:
     conn.execute("INSERT OR IGNORE INTO people (name) VALUES (?)", (cleaned,))
     conn.commit()
     return cleaned
+
+
+def set_person_active(conn: sqlite3.Connection, name: str, active: bool) -> str | None:
+    """Archive or restore a person. Returns the stored canonical spelling.
+
+    Matched case-insensitively, the same way as add_person, and for the
+    same reason: the name typed to archive or restore someone need not
+    match the casing it was originally stored under. Returns None if no
+    such person exists at all.
+    """
+    cleaned = (name or "").strip()
+    if not cleaned:
+        return None
+
+    for stored in list_people(conn, include_archived=True):
+        if stored.lower() == cleaned.lower():
+            conn.execute(
+                "UPDATE people SET active = ? WHERE name = ?",
+                (1 if active else 0, stored),
+            )
+            conn.commit()
+            return stored
+
+    return None
 
 
 def summary(conn: sqlite3.Connection) -> dict:

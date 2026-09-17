@@ -118,3 +118,102 @@ main {
 .filters > div {
   min-width: 160px;
 }
+
+/* Manage people: a collapsed <details> rather than its own screen or tab
+   (see the app-header/tabs above for the only three that exist) -- it's a
+   small, occasional admin action, not a destination people navigate to. */
+.people-manage {
+  margin-bottom: var(--space-5);
+}
+
+.people-manage > summary {
+  cursor: pointer;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  list-style: none;
+}
+
+.people-manage > summary::-webkit-details-marker {
+  display: none;
+}
+
+.people-manage > summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: var(--space-2);
+  color: var(--color-muted);
+  transition: transform 0.15s ease;
+}
+
+.people-manage[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.people-manage[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.people-manage-body {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  padding: var(--space-4);
+}
+
+.people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.people-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.people-list-row:last-child {
+  border-bottom: none;
+}
+
+.people-list-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.people-list-state {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+/* Same success/warning soft-background + strong-text pairing already used
+   for the Done/On Hold status pills in table.css -- both combinations are
+   verified WCAG AA there, so reusing them keeps this new text accessible
+   without introducing a new, unverified color pair. */
+.people-list-state.is-active {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.people-list-state.is-archived {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
+}
+
+.people-list-row .act-toggle-active {
+  padding: var(--space-1) var(--space-3);
+}

@@ -182,6 +182,65 @@ def test_post_person_returns_canonical_spelling_for_existing_name(client):
     assert client.get("/api/people").json() == ["Ann"]
 
 
+def test_people_excludes_archived_by_default(client):
+    client.post("/api/people", json={"name": "Ann"})
+    client.post("/api/people", json={"name": "Bee"})
+    client.patch("/api/people/Bee", json={"active": False})
+    assert client.get("/api/people").json() == ["Ann"]
+
+
+def test_people_include_archived_includes_everyone_with_state(client):
+    client.post("/api/people", json={"name": "Ann"})
+    client.post("/api/people", json={"name": "Bee"})
+    client.patch("/api/people/Bee", json={"active": False})
+
+    result = client.get("/api/people", params={"include_archived": "true"}).json()
+    assert result == [
+        {"name": "Ann", "active": True},
+        {"name": "Bee", "active": False},
+    ]
+
+
+def test_patch_person_archives_and_restores(client):
+    client.post("/api/people", json={"name": "Ann"})
+
+    archived = client.patch("/api/people/Ann", json={"active": False})
+    assert archived.status_code == 200
+    assert archived.json() == {"name": "Ann", "active": False}
+    assert client.get("/api/people").json() == []
+
+    restored = client.patch("/api/people/Ann", json={"active": True})
+    assert restored.status_code == 200
+    assert restored.json() == {"name": "Ann", "active": True}
+    assert client.get("/api/people").json() == ["Ann"]
+
+
+def test_patch_person_is_case_insensitive(client):
+    client.post("/api/people", json={"name": "Ann"})
+    response = client.patch("/api/people/ann", json={"active": False})
+    assert response.status_code == 200
+    assert response.json()["name"] == "Ann"
+
+
+def test_patch_unknown_person_returns_404(client):
+    response = client.patch("/api/people/Nobody", json={"active": False})
+    assert response.status_code == 404
+
+
+def test_creating_a_task_for_an_archived_owner_still_works_and_stays_canonical(client):
+    client.post("/api/people", json={"name": "Ann"})
+    client.patch("/api/people/Ann", json={"active": False})
+
+    created = client.post("/api/tasks", json=payload(owner_name="ann")).json()
+
+    assert created["owner_name"] == "Ann"
+    assert client.get("/api/people").json() == []
+    all_people = client.get(
+        "/api/people", params={"include_archived": "true"}
+    ).json()
+    assert {"name": "Ann", "active": False} in all_people
+
+
 def test_summary_shape_on_empty_database(client):
     body = client.get("/api/summary").json()
     assert set(body) == {

@@ -80,3 +80,9 @@ class PersonCreate(BaseModel):
     @classmethod
     def _not_blank(cls, value: str) -> str:
         return _require_text(value)
+
+
+class PersonActiveUpdate(BaseModel):
+    """Body of PATCH /api/people/{name}: archive (false) or restore (true)."""
+
+    active: bool

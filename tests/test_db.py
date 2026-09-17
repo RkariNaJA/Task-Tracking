@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 
 from src import db
@@ -53,3 +55,49 @@ def test_get_conn_commits_and_closes(db_path):
     reopened = db.connect(db_path)
     assert reopened.execute("SELECT name FROM people").fetchone()["name"] == "Bee"
     reopened.close()
+
+
+def test_people_gets_active_column_on_fresh_schema(conn):
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(people)")}
+    assert "active" in columns
+
+
+def test_init_schema_adds_active_column_to_pre_existing_database(db_path):
+    """The live database predates the `active` column: init_schema must
+    detect and backfill it on a database that already has real rows,
+    without needing a fresh table. CREATE TABLE IF NOT EXISTS alone would
+    silently leave such a database on the old shape."""
+    old_schema_conn = sqlite3.connect(db_path)
+    old_schema_conn.execute(
+        """
+        CREATE TABLE people (
+            id   INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE
+        )
+        """
+    )
+    old_schema_conn.execute("INSERT INTO people (name) VALUES ('Ann')")
+    old_schema_conn.commit()
+    old_schema_conn.close()
+
+    migrated = db.connect(db_path)
+    db.init_schema(migrated)
+
+    columns = {row["name"] for row in migrated.execute("PRAGMA table_info(people)")}
+    assert "active" in columns
+
+    row = migrated.execute(
+        "SELECT active FROM people WHERE name = 'Ann'"
+    ).fetchone()
+    assert row["active"] == 1
+
+    # Idempotent: running init_schema again against the now-migrated
+    # database must not raise (e.g. from re-adding the column) and must
+    # leave the existing row untouched.
+    db.init_schema(migrated)
+    row_again = migrated.execute(
+        "SELECT active FROM people WHERE name = 'Ann'"
+    ).fetchone()
+    assert row_again["active"] == 1
+
+    migrated.close()

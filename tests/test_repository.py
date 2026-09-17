@@ -192,3 +192,70 @@ def test_add_person_dedups_case_insensitively(conn):
     assert first == "Ann"
     assert second == "Ann"
     assert repo.list_people(conn) == ["Ann"]
+
+
+def test_list_people_excludes_archived_by_default(conn):
+    repo.add_person(conn, "Ann")
+    repo.add_person(conn, "Bee")
+    repo.set_person_active(conn, "Bee", False)
+    assert repo.list_people(conn) == ["Ann"]
+
+
+def test_list_people_include_archived_returns_everyone(conn):
+    repo.add_person(conn, "Ann")
+    repo.add_person(conn, "Bee")
+    repo.set_person_active(conn, "Bee", False)
+    assert repo.list_people(conn, include_archived=True) == ["Ann", "Bee"]
+
+
+def test_set_person_active_is_case_insensitive(conn):
+    repo.add_person(conn, "Ann")
+    canonical = repo.set_person_active(conn, "ann", False)
+    assert canonical == "Ann"
+    assert repo.list_people(conn) == []
+    assert repo.list_people(conn, include_archived=True) == ["Ann"]
+
+
+def test_set_person_active_returns_none_for_unknown_name(conn):
+    assert repo.set_person_active(conn, "Nobody", False) is None
+
+
+def test_set_person_active_restores(conn):
+    repo.add_person(conn, "Ann")
+    repo.set_person_active(conn, "Ann", False)
+    canonical = repo.set_person_active(conn, "Ann", True)
+    assert canonical == "Ann"
+    assert repo.list_people(conn) == ["Ann"]
+
+
+def test_add_person_on_archived_person_leaves_them_archived(conn):
+    """The regression that would otherwise silently disable the feature:
+    add_person must find an archived person too (not just active ones) so
+    re-typing their name -- at the gate, or as a task owner -- returns their
+    canonical spelling without reactivating them."""
+    repo.add_person(conn, "Bee")
+    repo.set_person_active(conn, "Bee", False)
+
+    result = repo.add_person(conn, "bee")
+
+    assert result == "Bee"
+    assert repo.list_people(conn) == []
+    assert repo.list_people(conn, include_archived=True) == ["Bee"]
+
+
+def test_create_task_for_archived_owner_still_works(conn):
+    """Archiving must not break task creation: an archived person can still
+    be assigned work (e.g. while their existing tasks are being
+    reassigned). Mirrors app.py's create_task flow -- resolve owner_name
+    through add_person first, then create the task -- since canonicalizing
+    is app.py's job, not create_task's (see test_api.py for the true
+    end-to-end version through the HTTP layer)."""
+    repo.add_person(conn, "Bee")
+    repo.set_person_active(conn, "Bee", False)
+
+    canonical = repo.add_person(conn, "bee")
+    created = repo.create_task(conn, make_task(owner_name=canonical))
+
+    assert created["owner_name"] == "Bee"
+    assert repo.list_people(conn, include_archived=True) == ["Bee"]
+    assert repo.list_people(conn) == []
