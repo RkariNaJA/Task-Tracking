@@ -64,6 +64,33 @@ without this a second spelling would show that person an **empty** task list
 while their work sat under the first spelling, and the dashboard would split
 their totals across two rows with nothing visibly wrong.
 
+### When someone leaves
+
+People are **archived, never deleted** — use the *Manage people* panel on Team
+View. Archiving affects only where a name is *offered for assignment*:
+
+| Where | Archived people |
+|---|---|
+| Sign-in gate dropdown | hidden |
+| Task form's Owner field | hidden |
+| Team View's person **filter** | **still listed**, marked `(archived)` |
+| Their tasks, Team View rows, every Dashboard number | **unchanged** |
+
+The filter keeps them deliberately: when someone leaves, finding their
+unfinished tasks to reassign is the whole reason you went looking. Deleting
+them would destroy exactly the record you need at that moment — and because
+`tasks.owner_name` is plain text rather than a foreign key, a delete would not
+even remove their tasks. It would only make them unfindable.
+
+Re-entering an archived name — at the gate, or as a task owner — does **not**
+reactivate them. Restoring is an explicit action, otherwise the archive would
+quietly undo itself.
+
+There are deliberately **no roles and no permission checks**. There is no
+authentication yet, so anyone can type any name and a permission system would
+only look like it restricts something. Once AD login lands, permission comes
+from AD group membership, which IT already maintains.
+
 ## Moving to the internal server
 
 1. Copy this folder to the server.
@@ -84,7 +111,7 @@ their totals across two rows with nothing visibly wrong.
      `CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS` are not valid
      T-SQL; they need a real existence check
      (e.g. `IF NOT EXISTS (SELECT ...) CREATE ...`).
-   - `connect()` — three sqlite3-only things:
+   - `connect()` — two sqlite3-only things:
      - `check_same_thread=False` has no pyodbc equivalent and should simply be
        dropped. It exists because FastAPI runs the sync `get_db` dependency and
        the sync route handler on *different* threadpool workers, and sqlite3
@@ -95,6 +122,12 @@ their totals across two rows with nothing visibly wrong.
        `repository.py` (`_row_to_dict`) needs a matching rewrite.
    - `init_schema()` — `conn.executescript()` is sqlite3-only; pyodbc executes
      one statement per call.
+   - `_ensure_people_active_column()` — uses `PRAGMA table_info(people)` to
+     decide whether the `active` column needs adding. `PRAGMA` is SQLite-only;
+     on SQL Server query `INFORMATION_SCHEMA.COLUMNS` instead. The
+     `ALTER TABLE ... ADD COLUMN active INTEGER NOT NULL DEFAULT 1` itself
+     becomes `BIT NOT NULL DEFAULT 1`. Keep the check-then-add shape — it runs
+     on the first request of every server start and must stay idempotent.
 
    **`src/repository.py`** — this is where most of the work is:
    - **Placeholder style, the largest single item.** Every query uses named
@@ -136,7 +169,7 @@ in the file, not just the handful of literal SQLite functions.
 python -m pytest tests/ -v
 ```
 
-92 tests pass. One is **skipped by design**: `tests/test_smoke_ui.py` drives
+107 tests pass. One is **skipped by design**: `tests/test_smoke_ui.py` drives
 all four screens in a real browser and needs Playwright, which is not
 installed here. To enable it:
 
