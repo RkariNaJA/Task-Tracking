@@ -124,6 +124,37 @@ def test_creating_a_task_registers_the_owner_as_a_person(client):
     assert "Cee" in client.get("/api/people").json()
 
 
+def test_create_task_canonicalizes_owner_name_to_existing_spelling(client):
+    client.post("/api/people", json={"name": "Ann"})
+    created = client.post("/api/tasks", json=payload(owner_name="ann")).json()
+    assert created["owner_name"] == "Ann"
+    result = client.get("/api/tasks", params={"owner": "Ann"}).json()
+    assert [t["id"] for t in result] == [created["id"]]
+
+
+def test_create_task_with_differently_cased_owner_does_not_duplicate_person(client):
+    client.post("/api/people", json={"name": "Ann"})
+    client.post("/api/tasks", json=payload(owner_name="ann"))
+    assert client.get("/api/people").json() == ["Ann"]
+
+
+def test_patch_canonicalizes_owner_name_to_existing_spelling(client):
+    client.post("/api/people", json={"name": "Ann"})
+    created = client.post("/api/tasks", json=payload(owner_name="Bee")).json()
+    updated = client.patch(
+        f"/api/tasks/{created['id']}", json={"owner_name": "ann"}
+    ).json()
+    assert updated["owner_name"] == "Ann"
+
+
+def test_patch_without_owner_name_leaves_owner_untouched(client):
+    created = client.post("/api/tasks", json=payload(owner_name="Ann")).json()
+    updated = client.patch(
+        f"/api/tasks/{created['id']}", json={"progress_pct": 55}
+    ).json()
+    assert updated["owner_name"] == "Ann"
+
+
 def test_people_starts_empty(client):
     assert client.get("/api/people").json() == []
 

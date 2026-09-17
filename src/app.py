@@ -76,9 +76,12 @@ def create_task(
     task: schemas.TaskCreate, conn: sqlite3.Connection = Depends(get_db)
 ):
     values = _to_storage(task.model_dump())
-    created = repo.create_task(conn, values)
+    # Resolve the owner to its canonical spelling before storing, so "ann" and
+    # "Ann" cannot split one person across two owner_name values -- list_tasks
+    # matches owner_name exactly, so a split owner sees an empty task list.
     # Keep the dropdown honest: anyone who owns a task is a known person.
-    repo.add_person(conn, created["owner_name"])
+    values["owner_name"] = repo.add_person(conn, values["owner_name"])
+    created = repo.create_task(conn, values)
     return created
 
 
@@ -93,6 +96,12 @@ def update_task(
         raise HTTPException(status_code=404, detail="Task not found")
 
     sent = changes.model_dump(exclude_unset=True)
+
+    # Resolve the owner to its canonical spelling before storing -- same
+    # reasoning as create_task. Only when owner_name was actually sent: the
+    # exclude_unset distinction ("not sent" vs. "sent as null") must survive.
+    if "owner_name" in sent:
+        sent["owner_name"] = repo.add_person(conn, sent["owner_name"])
 
     # A PATCH may send only one of the two dates; the other is already
     # stored, so the ordering rule can only be checked after merging.
