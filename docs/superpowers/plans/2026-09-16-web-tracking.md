@@ -50,6 +50,7 @@ Run all commands from the `Web-Tracking/` directory. Tests import from `src/`, w
 | `src/web/css/table.css` | Task table, progress bars, status pills, overdue flag. |
 | `src/web/css/dashboard.css` | Summary tiles and breakdown bars. |
 | `src/web/css/modal.css` | Task form dialog. |
+| `src/web/js/utils.js` | Shared helpers. Holds the project's only HTML escaper. |
 | `src/web/js/api.js` | Every `fetch` call. The only module that knows the API exists. |
 | `src/web/js/state.js` | Current user, cached people list, localStorage access. |
 | `src/web/js/gate.js` | Name gate screen: populate dropdown, accept new name, sign in/out. |
@@ -307,10 +308,10 @@ git commit -m "feat: project skeleton, settings, and database schema"
 **Interfaces:**
 - Consumes: `src.db.connect`, `src.db.init_schema`, the `conn` fixture from Task 1.
 - Produces:
-  - `src.repository.ACTIVE_STATUSES: tuple[str, ...]` — `("Not Started", "In Progress", "On Hold")`
+  - `src.repository._INACTIVE_CLAUSE: str` — `"status NOT IN ('Done', 'Cancelled')"`, the single definition of "not active", reused by every overdue and summary query
   - `src.repository.create_task(conn, data: dict) -> dict` — returns the stored row including `id` and `is_overdue`
   - `src.repository.get_task(conn, task_id: int) -> dict | None`
-  - `src.repository.update_task(conn, task_id: int, changes: dict) -> dict | None` — partial; returns `None` if the id does not exist; always refreshes `updated_at`
+  - `src.repository.update_task(conn, task_id: int, changes: dict) -> dict | None` — partial; returns `None` if the id does not exist; refreshes `updated_at` whenever it actually writes. An empty `changes` dict writes nothing and leaves `updated_at` alone — a no-op is not an edit.
   - `src.repository.delete_task(conn, task_id: int) -> bool`
 
 Every returned dict carries `is_overdue: bool`, computed in SQL, never stored.
@@ -454,7 +455,9 @@ checked against TASK_COLUMNS first, never taken from user input directly.
 
 import sqlite3
 
-ACTIVE_STATUSES = ("Not Started", "In Progress", "On Hold")
+# The one definition of "not active". Every overdue and summary query
+# derives from this rather than repeating the literal.
+_INACTIVE_CLAUSE = "status NOT IN ('Done', 'Cancelled')"
 
 TASK_COLUMNS = (
     "owner_name",
@@ -472,10 +475,10 @@ TASK_COLUMNS = (
 
 # Computed at read time so it can never go stale. A task is overdue when it
 # has a deadline in the past and is still active.
-_OVERDUE_SQL = """
+_OVERDUE_SQL = f"""
     CASE WHEN due_date IS NOT NULL
           AND due_date < date('now')
-          AND status NOT IN ('Done', 'Cancelled')
+          AND {_INACTIVE_CLAUSE}
          THEN 1 ELSE 0 END AS is_overdue
 """
 
@@ -689,9 +692,8 @@ def list_tasks(
         params["project"] = project
     if overdue:
         clauses.append(
-            "due_date IS NOT NULL "
-            "AND due_date < date('now') "
-            "AND status NOT IN ('Done', 'Cancelled')"
+            f"due_date IS NOT NULL AND due_date < date('now') "
+            f"AND {_INACTIVE_CLAUSE}"
         )
 
     where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -745,7 +747,7 @@ git commit -m "feat: task filters and people list in the repository layer"
 
 ```python
 {
-    "active_tasks": int,      # status in ACTIVE_STATUSES
+    "active_tasks": int,      # not Done and not Cancelled
     "overdue": int,           # active and past due
     "due_this_week": int,     # active, due between today and today+7 inclusive
     "avg_progress": float,    # mean progress_pct over active tasks, 1 decimal, 0.0 when none
@@ -875,18 +877,15 @@ Expected: 11 failures with `AttributeError: module 'src.repository' has no attri
 Append to `src/repository.py`:
 
 ```python
-_ACTIVE_SQL = "status NOT IN ('Done', 'Cancelled')"
-
-
 def summary(conn: sqlite3.Connection) -> dict:
     """Dashboard aggregates, computed in SQL. The browser never aggregates."""
     active_tasks = conn.execute(
-        f"SELECT COUNT(*) AS c FROM tasks WHERE {_ACTIVE_SQL}"
+        f"SELECT COUNT(*) AS c FROM tasks WHERE {_INACTIVE_CLAUSE}"
     ).fetchone()["c"]
 
     overdue = conn.execute(
         f"SELECT COUNT(*) AS c FROM tasks "
-        f"WHERE due_date IS NOT NULL AND due_date < date('now') AND {_ACTIVE_SQL}"
+        f"WHERE due_date IS NOT NULL AND due_date < date('now') AND {_INACTIVE_CLAUSE}"
     ).fetchone()["c"]
 
     # Inclusive of both today and the seventh day: a deadline today is very
@@ -895,11 +894,11 @@ def summary(conn: sqlite3.Connection) -> dict:
         f"SELECT COUNT(*) AS c FROM tasks "
         f"WHERE due_date IS NOT NULL "
         f"AND due_date >= date('now') AND due_date <= date('now', '+7 days') "
-        f"AND {_ACTIVE_SQL}"
+        f"AND {_INACTIVE_CLAUSE}"
     ).fetchone()["c"]
 
     avg_row = conn.execute(
-        f"SELECT AVG(progress_pct) AS a FROM tasks WHERE {_ACTIVE_SQL}"
+        f"SELECT AVG(progress_pct) AS a FROM tasks WHERE {_INACTIVE_CLAUSE}"
     ).fetchone()
     avg_progress = round(avg_row["a"], 1) if avg_row["a"] is not None else 0.0
 
@@ -1177,7 +1176,7 @@ class PersonCreate(BaseModel):
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `python -m pytest tests/test_schemas.py -v`
-Expected: 22 passed.
+Expected: 21 passed.
 
 - [ ] **Step 5: Commit**
 
@@ -1207,7 +1206,8 @@ Date fields arrive as `datetime.date` from Pydantic and must be stored as ISO st
 
 - [ ] **Step 1: Write the failing test**
 
-Append to `tests/conftest.py`:
+Append to `tests/conftest.py`. It needs `import sqlite3` at the top of the
+file if not already present:
 
 ```python
 @pytest.fixture
@@ -1216,7 +1216,17 @@ def client(db_path):
 
     from src import app as app_module
 
-    connection = db.connect(db_path)
+    # check_same_thread=False: FastAPI dispatches sync routes onto an anyio
+    # worker thread, so a connection this fixture creates on the test thread
+    # would otherwise raise "SQLite objects created in a thread can only be
+    # used in that same thread" the moment a route touched it. db.connect()
+    # does not expose the flag, so open the connection directly here.
+    #
+    # This applies to the shared test connection only. Production is not
+    # affected: get_db creates its connection inside the dependency, which
+    # runs on the same worker thread as the route handler that uses it.
+    connection = sqlite3.connect(db_path, check_same_thread=False)
+    connection.row_factory = sqlite3.Row
     db.init_schema(connection)
 
     def override_get_db():
@@ -1889,10 +1899,14 @@ function showFieldError(message) {
 export async function populatePeople() {
   const names = await api.listPeople();
   setPeople(names);
-  const options = ['<option value="">-- select --</option>'].concat(
-    names.map((name) => `<option value="${name}">${name}</option>`)
-  );
-  select().innerHTML = options.join("");
+
+  // Built with the DOM API, not an HTML string. Names are user-supplied and
+  // stored server-side, so a name like `"><img src=x onerror=...>` rendered
+  // through innerHTML would be stored XSS firing for every later visitor.
+  // new Option() sets text and value as data; markup never gets parsed.
+  const node = select();
+  node.replaceChildren(new Option("-- select --", ""));
+  for (const name of names) node.add(new Option(name, name));
 }
 
 export function initGate(onSignIn) {
@@ -1944,6 +1958,17 @@ export async function refreshAll() {
   clearError();
 }
 
+// Each screen re-renders when its tab is shown. Without this, an inline edit
+// in My Tasks would leave the Dashboard tiles and the Team View rows stale
+// until a reload -- and a stale number is worse than no number, because
+// someone acts on it. Refreshing on show also keeps a one-field edit to a
+// single request, which calling refreshAll() from every edit would not.
+const RENDERERS = {
+  "my-tasks": renderMyTasks,
+  team: renderTeam,
+  dashboard: renderDashboard,
+};
+
 function initTabs() {
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -1956,6 +1981,9 @@ function initTabs() {
       document.querySelectorAll(".screen").forEach((screen) => {
         screen.hidden = screen.id !== `screen-${target}`;
       });
+
+      const render = RENDERERS[target];
+      if (render) render();
     });
   });
 }
@@ -1969,7 +1997,14 @@ async function boot() {
 
   document.getElementById("switch-user").addEventListener("click", async () => {
     clearCurrentUser();
-    await populatePeople();
+    try {
+      await populatePeople();
+    } catch (err) {
+      // Surface the failure, but still return to the gate: an unguarded
+      // rejection here would strand the user in the app with no gate and
+      // no error, and no way back.
+      showError(err.message);
+    }
     showGate();
   });
 
@@ -2029,6 +2064,14 @@ Create `src/web/css/base.css`:
 ```css
 * {
   box-sizing: border-box;
+}
+
+/* An author `display` rule outranks the browser's own [hidden] rule, so any
+   element given a display value would silently ignore the hidden attribute.
+   The app hides the gate, the app shell, every screen and both error slots
+   this way, so enforce it once, globally. */
+[hidden] {
+  display: none !important;
 }
 
 body {
@@ -2208,6 +2251,7 @@ git commit -m "feat: frontend shell, API client, and name gate"
 ## Task 9: Task table rendering and inline editing
 
 **Files:**
+- Create: `src/web/js/utils.js`
 - Create: `src/web/js/render-tasks.js`
 - Modify: `src/web/css/table.css`
 - Modify: `src/web/js/init.js` (wire `refreshAll` to render My Tasks)
@@ -2215,12 +2259,34 @@ git commit -m "feat: frontend shell, API client, and name gate"
 **Interfaces:**
 - Consumes: `api.js`, `state.js`, `init.js:showError`.
 - Produces:
+  - `utils.js`: `escapeHtml(value) -> string` — the project's only HTML escaper, shared by every renderer
   - `renderTasks(container, tasks, options)` — `options` is `{ showOwner: boolean, onChanged: function }`
   - `renderMyTasks()` — fetches the current user's tasks and renders them into `#my-tasks-table`
 
 Inline editing sends a `PATCH` with only the changed field. Status and progress are independent, so changing one never touches the other.
 
-- [ ] **Step 1: Write the renderer**
+- [ ] **Step 1: Write the shared escaper**
+
+Every renderer injects task text into HTML strings, so all of them need the
+same escaping. One definition, imported everywhere: a second copy would drift,
+and drift in an escaper is an injection hole.
+
+Create `src/web/js/utils.js`:
+
+```javascript
+// Shared helpers. Imported by every renderer.
+
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+```
+
+- [ ] **Step 2: Write the renderer**
 
 Create `src/web/js/render-tasks.js`:
 
@@ -2228,6 +2294,7 @@ Create `src/web/js/render-tasks.js`:
 import * as api from "./api.js";
 import { getCurrentUser } from "./state.js";
 import { showError, clearError } from "./init.js";
+import { escapeHtml } from "./utils.js";
 
 const STATUSES = [
   "Not Started",
@@ -2236,15 +2303,6 @@ const STATUSES = [
   "On Hold",
   "Cancelled",
 ];
-
-function escapeHtml(value) {
-  if (value === null || value === undefined) return "";
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 function statusPill(status) {
   const slug = status.toLowerCase().replaceAll(" ", "-");
@@ -2343,18 +2401,38 @@ export function renderTasks(container, tasks, options = {}) {
 
   container.querySelectorAll(".edit-status").forEach((select) => {
     select.addEventListener("change", async (event) => {
-      await patch(event.target.dataset.id, { status: event.target.value }, onChanged);
+      const id = Number(event.target.dataset.id);
+      const task = tasks.find((candidate) => candidate.id === id);
+      const restore = () => {
+        event.target.value = task.status;
+      };
+      await patch(
+        event.target.dataset.id,
+        { status: event.target.value },
+        onChanged,
+        restore
+      );
     });
   });
 
   container.querySelectorAll(".edit-progress").forEach((input) => {
     input.addEventListener("change", async (event) => {
+      const id = Number(event.target.dataset.id);
+      const task = tasks.find((candidate) => candidate.id === id);
+      // Restore the persisted value on any rejection. A control left showing
+      // a number the server never accepted reads as saved, and the user acts
+      // on it.
+      const restore = () => {
+        event.target.value = task.progress_pct;
+      };
+
       const value = Number(event.target.value);
       if (Number.isNaN(value) || value < 0 || value > 100) {
         showError("Progress must be between 0 and 100.");
+        restore();
         return;
       }
-      await patch(event.target.dataset.id, { progress_pct: value }, onChanged);
+      await patch(event.target.dataset.id, { progress_pct: value }, onChanged, restore);
     });
   });
 
@@ -2373,12 +2451,23 @@ export function renderTasks(container, tasks, options = {}) {
   });
 }
 
-async function patch(id, changes, onChanged) {
+async function patch(id, changes, onChanged, onFail) {
+  clearError();
   try {
-    clearError();
     await api.updateTask(id, changes);
+  } catch (err) {
+    // The write did not land — put the control back.
+    showError(err.message);
+    if (onFail) onFail();
+    return;
+  }
+  try {
     await onChanged();
   } catch (err) {
+    // The write DID land. Report the refresh failure, but never revert:
+    // the server holds the new value and the control is already correct.
+    // Reverting here would show a saved value as unsaved, and the user
+    // would redo work the server already has.
     showError(err.message);
   }
 }
@@ -2396,7 +2485,7 @@ export async function renderMyTasks() {
 }
 ```
 
-- [ ] **Step 2: Write the table CSS**
+- [ ] **Step 3: Write the table CSS**
 
 Replace `src/web/css/table.css`:
 
@@ -2520,7 +2609,7 @@ Replace `src/web/css/table.css`:
 }
 ```
 
-- [ ] **Step 3: Wire it into the boot sequence**
+- [ ] **Step 4: Wire it into the boot sequence**
 
 In `src/web/js/init.js`, replace the stub `refreshAll` and add the import. Keep the import at the bottom of the import block to avoid a circular-import surprise — `render-tasks.js` imports `showError` from this module, and ES modules resolve that cycle correctly only because both are function declarations, not top-level calls.
 
@@ -2535,14 +2624,16 @@ export async function refreshAll() {
 }
 ```
 
-- [ ] **Step 4: Verify in the browser**
+- [ ] **Step 5: Verify in the browser**
 
 Run: `python -m uvicorn src.app:app --port 8000`
 
-There is no Add Task form yet, so seed one task from another terminal:
+There is no Add Task form yet, so seed one task from another terminal. Both
+dates are in the past so the row is overdue, and the deadline is after the
+start date so the API accepts it:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/tasks -H "Content-Type: application/json" -d "{\"owner_name\":\"Ann\",\"title\":\"Seed task\",\"given_by\":\"Chayodom\",\"project\":\"BOM Query\",\"priority\":\"High\",\"status\":\"In Progress\",\"progress_pct\":40,\"start_date\":\"2026-09-01\",\"due_date\":\"2020-01-01\"}"
+curl -X POST http://127.0.0.1:8000/api/tasks -H "Content-Type: application/json" -d "{\"owner_name\":\"Ann\",\"title\":\"Seed task\",\"given_by\":\"Chayodom\",\"project\":\"BOM Query\",\"priority\":\"High\",\"status\":\"In Progress\",\"progress_pct\":40,\"start_date\":\"2020-01-01\",\"due_date\":\"2020-06-01\"}"
 ```
 
 Sign in as `Ann` and confirm:
@@ -2554,10 +2645,10 @@ Sign in as `Ann` and confirm:
 
 Stop the server.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add src/web/js/render-tasks.js src/web/css/table.css src/web/js/init.js
+git add src/web/js/utils.js src/web/js/render-tasks.js src/web/css/table.css src/web/js/init.js
 git commit -m "feat: task table with inline status and progress editing"
 ```
 
@@ -2582,11 +2673,17 @@ Create `src/web/js/form.js`:
 ```javascript
 import * as api from "./api.js";
 import { getCurrentUser, getPeople } from "./state.js";
+import { escapeHtml } from "./utils.js";
 
 const STATUSES = ["Not Started", "In Progress", "Done", "On Hold", "Cancelled"];
 const PRIORITIES = ["High", "Medium", "Low"];
 
-const value = (v) => (v === null || v === undefined ? "" : v);
+// Every user-supplied value in this form is injected into an HTML string,
+// most of them inside a double-quoted attribute. Escaping lives in this one
+// helper so no field can be added later that forgets it: an unescaped title
+// like `" onfocus=alert(1) autofocus="` breaks out of the value attribute,
+// and a description containing `</textarea>` breaks out of the textarea.
+const value = (v) => (v === null || v === undefined ? "" : escapeHtml(v));
 
 function options(list, selected) {
   return list
@@ -2631,7 +2728,9 @@ export function openTaskForm(task, onSaved) {
             value="${value(data.owner_name)}"
           />
           <datalist id="people-list">
-            ${getPeople().map((n) => `<option value="${n}"></option>`).join("")}
+            ${getPeople()
+              .map((n) => `<option value="${escapeHtml(n)}"></option>`)
+              .join("")}
           </datalist>
 
           <label for="f-given">Given by</label>
@@ -2872,6 +2971,7 @@ import * as api from "./api.js";
 import { getPeople } from "./state.js";
 import { renderTasks } from "./render-tasks.js";
 import { showError, clearError } from "./init.js";
+import { escapeHtml } from "./utils.js";
 
 const STATUSES = ["Not Started", "In Progress", "Done", "On Hold", "Cancelled"];
 
@@ -2892,7 +2992,9 @@ function drawFilters(projects) {
         ${getPeople()
           .map(
             (n) =>
-              `<option value="${n}"${filters.owner === n ? " selected" : ""}>${n}</option>`
+              `<option value="${escapeHtml(n)}"${
+                filters.owner === n ? " selected" : ""
+              }>${escapeHtml(n)}</option>`
           )
           .join("")}
       </select>
@@ -2914,7 +3016,9 @@ function drawFilters(projects) {
         ${projects
           .map(
             (p) =>
-              `<option value="${p}"${filters.project === p ? " selected" : ""}>${p}</option>`
+              `<option value="${escapeHtml(p)}"${
+                filters.project === p ? " selected" : ""
+              }>${escapeHtml(p)}</option>`
           )
           .join("")}
       </select>
@@ -3032,15 +3136,7 @@ Create `src/web/js/render-dashboard.js`:
 ```javascript
 import * as api from "./api.js";
 import { showError, clearError } from "./init.js";
-
-function escapeHtml(value) {
-  if (value === null || value === undefined) return "";
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { escapeHtml } from "./utils.js";
 
 function tile(label, value, tone = "") {
   return `
@@ -3074,18 +3170,24 @@ function perPersonTable(rows) {
 
   const statuses = [...new Set(rows.map((r) => r.status))].sort();
   const people = [...new Set(rows.map((r) => r.owner_name))].sort();
+
+  // Built in one place so the writer and the readers below cannot drift.
+  // A plain `owner|status` string would let an owner name containing the
+  // separator collide with another person's row and silently misattribute
+  // a count; owner names are free text, so don't rely on them not doing that.
+  const keyFor = (owner, status) => JSON.stringify([owner, status]);
   const lookup = new Map(
-    rows.map((r) => [`${r.owner_name}|${r.status}`, r.count])
+    rows.map((r) => [keyFor(r.owner_name, r.status), r.count])
   );
 
   const header = statuses.map((s) => `<th>${escapeHtml(s)}</th>`).join("");
   const body = people
     .map((person) => {
       const cells = statuses
-        .map((s) => `<td>${lookup.get(`${person}|${s}`) || 0}</td>`)
+        .map((s) => `<td>${lookup.get(keyFor(person, s)) || 0}</td>`)
         .join("");
       const total = statuses.reduce(
-        (sum, s) => sum + (lookup.get(`${person}|${s}`) || 0),
+        (sum, s) => sum + (lookup.get(keyFor(person, s)) || 0),
         0
       );
       return `<tr><td>${escapeHtml(person)}</td>${cells}<td><strong>${total}</strong></td></tr>`;
@@ -3405,6 +3507,11 @@ Expected: `Seeded 5 demo tasks into ...tasks.db`
 
 Run: `scripts\run.bat`, then open `http://127.0.0.1:8000/`, sign in as `Ann`, and confirm the dashboard shows 4 active tasks, 1 overdue and 1 due this week.
 
+Those counts assume the database was empty before seeding. The dashboard is
+team-wide by design, so any pre-existing tasks are counted too and the numbers
+will legitimately be higher. If you are re-running this check, move the existing
+`tasks.db` aside rather than deleting rows from it.
+
 - [ ] **Step 4: Write the README**
 
 Create `README.md`:
@@ -3457,9 +3564,14 @@ silently split that person's totals on the dashboard.
    - `WT_PORT=8000`
    - `WT_DB_BACKEND=sqlserver`
    - `WT_DB_CONNECTION_STRING=<your ODBC connection string>`
-4. Rewrite the connection in `src/db.py` and the SQLite-specific SQL in
-   `src/repository.py` (mainly `date('now')`, which becomes `GETDATE()`, and
-   `AUTOINCREMENT`, which becomes `IDENTITY`).
+4. Rewrite the connection in `src/db.py`, then update the SQLite-specific SQL,
+   which lives in two places:
+   - `src/db.py` — the `SCHEMA` constant: `AUTOINCREMENT` becomes
+     `IDENTITY(1,1)`, and the `DEFAULT (datetime('now'))` column defaults
+     become `GETDATE()`.
+   - `src/repository.py` — `date('now')` in the overdue and summary queries
+     becomes `CAST(GETDATE() AS DATE)`, and `datetime('now')` in the
+     `updated_at` refresh becomes `GETDATE()`.
 
 Nothing else changes. `src/app.py`, `src/schemas.py` and the whole frontend
 are database-agnostic by design, which is why all SQL is confined to
@@ -3532,9 +3644,16 @@ def free_port() -> int:
 def live_server(db_path):
     import uvicorn
 
+    import sqlite3
+
     from src import app as app_module, db
 
-    connection = db.connect(db_path)
+    # check_same_thread=False for the same reason conftest.py's client fixture
+    # needs it: uvicorn dispatches sync routes onto a worker thread, so a
+    # connection created here would raise "SQLite objects created in a thread
+    # can only be used in that same thread" as soon as a route touched it.
+    connection = sqlite3.connect(db_path, check_same_thread=False)
+    connection.row_factory = sqlite3.Row
     db.init_schema(connection)
 
     def override_get_db():
@@ -3593,10 +3712,22 @@ def test_sign_in_add_task_and_see_it_on_every_screen(live_server):
         page.wait_for_selector("#team-table .task-table")
         assert "Ann" in page.inner_text("#team-table")
 
-        # Dashboard counts it
+        # Dashboard counts it. Assert the tile VALUES, not the labels: the
+        # labels render unconditionally, so asserting on them would pass
+        # against a dashboard showing zeros or stale numbers -- a hollow
+        # assertion in the only end-to-end test is worse than none.
+        # The database is a fresh tmp file holding exactly this one task,
+        # In Progress at 35%, so the numbers are deterministic.
         page.click("button[data-screen=dashboard]")
         page.wait_for_selector(".tiles")
-        assert "Active tasks" in page.inner_text("#dashboard")
+
+        active_tile = page.locator(".tile", has_text="Active tasks")
+        playwright_api.expect(active_tile.locator(".tile-value")).to_have_text("1")
+
+        progress_tile = page.locator(".tile", has_text="Average progress")
+        playwright_api.expect(progress_tile.locator(".tile-value")).to_have_text(
+            "35%"
+        )
 
         browser.close()
 ```
@@ -3661,7 +3792,9 @@ Generate two or three distinct directions with `iterate-design-draft --mode bran
 Port the approved design into `src/web/css/`. Constraints that must survive the redesign:
 
 - **Ids and `data-` attributes in `index.html` must not change.** Every JavaScript module selects by id or `data-screen`; renaming one silently breaks a screen.
-- The generated class names used by the renderers must keep working: `task-table`, `pill`, `pill-<status-slug>`, `progress`, `progress-fill`, `progress-label`, `is-overdue`, `flag-overdue`, `tile`, `tile-value`, `tile-label`, `tone-danger`, `tone-warning`, `bar-row`, `bar-label`, `bar-track`, `bar-fill`, `bar-count`, `panel`, `panel-pair`, `tiles`, `empty`, `modal-backdrop`, `modal`, `modal-row`, `modal-actions`, `screen`, `tab`, `is-active`, `filters`, `field-error`, `error-banner`, `gate`, `gate-card`.
+- **Any class name that appears inside a `querySelectorAll` in `src/web/js/` is a behavioral hook, not decoration.** Dropping one silently kills a feature while every test still passes. Before changing a class name, grep for it under `src/web/js/`.
+- The class names used by the renderers must keep working: `task-table`, `pill`, `pill-<status-slug>`, `progress`, `progress-fill`, `progress-label`, `is-overdue`, `flag-overdue`, `cell-title`, `cell-note`, `cell-due`, `cell-actions`, `cell-progress`, `edit-status`, `edit-progress`, `act-edit`, `act-delete`, `tile`, `tile-value`, `tile-label`, `tone-danger`, `tone-warning`, `bar-row`, `bar-label`, `bar-track`, `bar-fill`, `bar-count`, `panel`, `panel-pair`, `tiles`, `empty`, `modal-backdrop`, `modal`, `modal-row`, `modal-actions`, `screen`, `screen-bar`, `tab`, `tabs`, `is-active`, `filters`, `field-error`, `error-banner`, `gate`, `gate-card`, `app-header`, `app-header-user`, `primary`.
+- **Keep `[hidden] { display: none !important; }` in `base.css`.** Every screen, the gate, the app shell and both error slots are hidden with the `hidden` attribute. Any author `display` rule outranks the browser's own `[hidden]` rule, so dropping this guard while adding `display:` to `.screen` would render all three tabs at once — with every test still green and nothing failing to point at.
 - Overdue must stay legible without relying on color alone — keep the "Overdue" text flag, since a red date is invisible to a red-green colorblind reader.
 - Progress percentages must stay readable as numbers, not only as bar lengths.
 - Keep the layout usable at 1280px and at phone width.

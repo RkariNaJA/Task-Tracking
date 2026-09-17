@@ -1,0 +1,238 @@
+/* The renderers mount a bare <table class="task-table"> into these
+   containers with no wrapper of their own, so the horizontal-scroll
+   boundary for narrow screens has to live here rather than on the table:
+   a table can't shrink below its content, and without this the whole page
+   would gain horizontal scroll instead of just the table region. */
+#my-tasks-table,
+#team-table {
+  overflow-x: auto;
+  border-radius: var(--radius);
+}
+
+.task-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+/* Only the wide My Tasks / Team View tables need explicit column control —
+   table-layout: fixed makes the <colgroup> in render-tasks.js authoritative
+   instead of letting the browser infer widths from cell content, which is
+   what let the status <select> throw off the whole row's width (see the
+   colgroup() comment in render-tasks.js). The narrower "Tasks per person"
+   dashboard table shares the .task-table class but has no colgroup and few
+   enough columns to keep shrinking to fit its panel under normal auto
+   layout, so it's excluded here. */
+#my-tasks-table .task-table,
+#team-table .task-table {
+  table-layout: fixed;
+}
+
+.task-table th,
+.task-table td {
+  padding: var(--space-4);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-soft);
+  vertical-align: middle;
+  /* Atomic values (dates, priority, given-by, project) should stay on one
+     line — a plain hyphen like the one in an ISO date is a valid line-break
+     point, so without this a date cell can wrap as "2026-" / "09-06".
+     The task cell overrides this back to normal below, since its title and
+     note genuinely need to wrap. Combined with table-layout: fixed's exact
+     column widths (see colgroup() in render-tasks.js), a value wider than
+     its column ellipsizes instead of bleeding into the next cell. Given
+     by / Project are sized for the common case, not their longest possible
+     value, so they're expected to ellipsize occasionally — the matching
+     `title` attribute on those cells shows the full text on hover. Dates
+     and Status/Priority are sized to their real max width and should never
+     ellipsize; if one does, that's a bug, not this trade-off. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-table tr:last-child td {
+  border-bottom: none;
+}
+
+.task-table tr:hover {
+  background: var(--color-bg);
+}
+
+.task-table th {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.task-table tr.is-overdue .cell-due {
+  color: var(--color-danger-strong);
+  font-weight: 600;
+}
+
+/* Start/Due/End stacked as one labelled line each (Fix round 3), instead
+   of three always-present columns that gave a usually-empty "End" the
+   same width as "Due" every row. A row is only rendered when that date is
+   actually set (see datesCell() in render-tasks.js). Its content is block
+   .date-row divs, not inline text, so the .task-table td default of
+   nowrap/ellipsis above doesn't need overriding here — same reason
+   .cell-progress's .progress bar is unaffected by it. */
+.date-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.date-row + .date-row {
+  margin-top: var(--space-1);
+}
+
+.date-label {
+  flex: none;
+  width: 34px;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.date-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.flag-overdue {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-strong);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* .task-table td (0,1,1) is more specific than a bare .cell-title/.cell-note
+   (0,1,0), so the override below has to be qualified the same way to
+   actually win — otherwise the nowrap/ellipsis default silently wins
+   despite this rule appearing later in the file, and the title/note
+   ellipsize instead of wrapping (found happening exactly that way while
+   testing this fix). */
+.task-table .cell-title {
+  font-weight: 600;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.task-table .cell-note {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: var(--space-1);
+  max-width: 240px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.cell-actions {
+  white-space: nowrap;
+}
+
+/* The Edit/Delete buttons only need to read as compact row actions, not
+   full-size call-to-action buttons — tightening them (rather than the
+   global button style used by "+ Add Task" etc.) is what buys back the
+   width the legible status control needs, without touching type size. */
+.cell-actions button {
+  padding: var(--space-1) var(--space-3);
+}
+
+/* Same palette the .pill-* variants used before the status-collapse rewrite,
+   applied to the edit-status
+   select itself so the control that shows the value also carries the
+   at-a-glance color cue — one control instead of a select-plus-pill pair. */
+.select-not-started {
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+  border-color: var(--color-border);
+}
+.select-in-progress {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+}
+.select-done {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+  border-color: var(--color-success-strong);
+}
+.select-on-hold {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
+  border-color: var(--color-warning-strong);
+}
+.select-cancelled {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+  border-color: var(--color-danger-strong);
+}
+
+.progress {
+  position: relative;
+  height: 18px;
+  margin-top: var(--space-2);
+  background: var(--color-neutral-soft);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent));
+  transition: width 0.3s ease-out;
+}
+
+.progress-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-shadow: 0 0 4px var(--color-surface), 0 0 4px var(--color-surface);
+}
+
+.empty {
+  color: var(--color-muted);
+  padding: var(--space-6);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.edit-status {
+  /* Column width comes from the <colgroup> now (190px, sized for the
+     longest option, "Not Started" ≈77px, plus padding/border/arrow room) —
+     the select itself just fills it via the inherited width: 100%. */
+  font-weight: 600;
+  border-width: 1px;
+}
+
+/* Column width comes from the <colgroup> (124px) under table-layout: fixed;
+   max-width here just keeps the number input from stretching to fill it. */
+.edit-progress {
+  max-width: 90px;
+}

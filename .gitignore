@@ -5,3 +5,5 @@ tasks.db
 *.db
 .superpowers/
 .venv/
+tasks.db.qa-debris-backup
+.superdesign/
