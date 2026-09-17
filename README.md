@@ -49,6 +49,30 @@ Each status wears one hue everywhere, in `--status-*` tokens in
 differ only in lightness for their role. Change them together or the table
 and the chart will disagree.
 
+Three tokens per status — `--status-<slug>-fill` (donut segment),
+`--status-<slug>-text` and `--status-<slug>-soft` (the pill):
+
+| Status | Fill | Pill text | Pill background |
+|---|---|---|---|
+| Not Started | `#6b7280` | `#475569` | `#f1f5f9` |
+| In Progress | `#d97706` | `#b45309` | `#fef3c7` |
+| Done | `#047857` | `#047857` | `#d1fae5` |
+| On Hold | `#4338ca` | `#3730a3` | `#e0e7ff` |
+| Cancelled | `#be123c` | `#be123c` | `#ffe4e6` |
+
+**These are measured, not chosen for looks — check before you change them.**
+The original palette had In Progress and On Hold both in dark amber, which is
+fine on a pill (the word is right there, so colour is redundant) but fails in
+the donut, where colour *is* the identity: they measured ΔE 8.5 apart for
+normal colour vision against a floor of 15, and worse under red-green colour
+blindness. Moving On Hold to indigo fixed it, and lifted that pill's contrast
+from 4.38:1 to 8.06:1 as a side effect.
+
+Every fill clears 3:1 on white and every pill clears WCAG AA 4.5:1 on its own
+background. If you change one, re-check the adjacent pairs in the donut's
+slice order and the pill's contrast — a warmer On Hold would look better and
+read worse.
+
 ## How it works
 
 | Layer | File | Responsibility |
