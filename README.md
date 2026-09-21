@@ -1,10 +1,101 @@
 # Web-Tracking
 
-Track the tasks assigned to each member of the team. Members record the work
-they have been given and keep the progress current; the lead sees the whole
-team's workload in one place.
+**Who on the team is working on what, how far along it is, and what is already late — on one page the lead can open instead of asking.**
 
-![My Tasks](docs/images/my-tasks-desktop.png)
+<p>
+  <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI 0.138" src="https://img.shields.io/badge/FastAPI-0.138-009688?logo=fastapi&logoColor=white">
+  <img alt="Pydantic 2.13" src="https://img.shields.io/badge/Pydantic-2.13-E92063?logo=pydantic&logoColor=white">
+  <img alt="SQLite, single file" src="https://img.shields.io/badge/SQLite-single%20file-003B57?logo=sqlite&logoColor=white">
+  <img alt="JavaScript, no build step" src="https://img.shields.io/badge/JavaScript-no%20build%20step-F7DF1E?logo=javascript&logoColor=black">
+  <img alt="pytest: 107 passing" src="https://img.shields.io/badge/pytest-107%20passing-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Status: internal pilot" src="https://img.shields.io/badge/status-internal%20pilot-success">
+</p>
+
+An internal task tracker for a small team. Each person keeps their own tasks current; the lead gets
+the team-wide view. It runs from one folder on one machine — a FastAPI process and a SQLite file —
+with **no account to create, no cloud service, and no data leaving the machine it runs on.**
+
+```
+you pick your name  →  record your tasks  →  SQLite  →  the lead's dashboard
+```
+
+![The Dashboard: four KPI cards, tasks per person, a status donut and a per-project bar chart](docs/images/dashboard-desktop.png)
+
+<sub>The **Dashboard** on demo data (`scripts/seed_demo.py` — Ann, Bee and Cee are fixtures, not
+staff). What it shows: the four team-wide totals, who is carrying what, and the status donut. Note
+**Active tasks 4** against **5 TASKS** in the donut — "active" excludes Done and Cancelled, the
+donut counts every task. Both numbers are correct; they answer different questions.</sub>
+
+---
+
+## The problem it solves
+
+Work gets handed out one conversation at a time — which is why the data model has a `given_by`
+column at all. Nothing is wrong with that until someone has to answer *"where is everything?"*.
+Then the lead asks each person, each of them reconstructs their own list from memory, and the answer
+is already out of date by the time it is assembled. Nobody is tracking anything badly; there is just
+no single place where the answer exists.
+
+So the tool is deliberately small: it is that single place, and nothing else. But three details in it
+are the ones a shared spreadsheet gets wrong.
+
+- **One person cannot become two.** Names are matched **case-insensitively on the server**, so `ann`
+  and `Ann` resolve to one stored spelling before anything is written. Without that, a second
+  spelling would show that person an *empty* task list while their work sat under the first — and
+  the dashboard would quietly split their totals across two rows, with nothing visibly broken.
+- **People are archived, never deleted.** When someone leaves they vanish from the pickers that
+  assign *new* work, but stay in the Team View filter marked `(archived)`, and every task and every
+  dashboard number is untouched. Finding a departed colleague's unfinished work to reassign is the
+  whole reason you go looking — a delete would destroy exactly that, and because `tasks.owner_name`
+  is plain text rather than a foreign key it would not even remove their tasks. It would only make
+  them unfindable.
+- **The totals are computed in SQL, never in the browser.** One `/api/summary` call returns the
+  aggregates already reduced, so every client shows the same numbers and the dashboard cannot drift
+  from the table it sits above.
+
+---
+
+## The screens
+
+| Screen | What it is for |
+|---|---|
+| **Sign-in gate** | Pick your name, or type a new one. Remembered in the browser — there is no password. |
+| **My Tasks** | Your own tasks. Status and progress are editable inline. |
+| **Team View** | Everyone's tasks, filtered by person, status, project, or overdue-only. |
+| **Dashboard** | Team-wide: active, overdue, due this week, average progress, a per-person breakdown, a status donut and a project bar chart. |
+
+The Dashboard is deliberately **team-wide rather than per-person** — it is the lead's view of who is
+loaded and who is stalled. My Tasks is the personal one. Screenshots of all four, desktop and phone,
+are in [`docs/images/`](docs/images/).
+
+---
+
+## The status colours are measured, not chosen
+
+Five statuses, each wearing one hue everywhere — donut segment, pill background, pill text — from
+`--status-*` tokens in [`src/web/css/variables.css`](src/web/css/variables.css).
+
+That sounds like a styling note. It is the one piece of visual design here that was **failed and
+re-done against a measurement**, which is why it earns a section rather than a line in the guide.
+
+The original palette had *In Progress* and *On Hold* both in dark amber. On a pill that is fine —
+the word is right there, so the colour is redundant. In the donut it is not, because there the
+colour **is** the identity: the two measured **ΔE 8.5 apart against a floor of 15**, and worse under
+red-green colour blindness. Two adjacent slices, indistinguishable, labelled only by a legend.
+
+Moving *On Hold* to indigo fixed it, and lifted that pill's contrast from **4.38:1 to 8.06:1** as a
+side effect. Every fill now clears 3:1 on white and every pill clears WCAG AA 4.5:1 on its own
+background.
+
+Slice order is fixed and semantic rather than sorted by count, so a status keeps its colour *and* its
+position however big its slice is — and that fixed order is what keeps adjacent colours separable.
+
+> ⚠️ **Check before you change one.** A warmer *On Hold* would look better and read worse. The exact
+> fifteen values, and what to re-measure if you touch them, are in the
+> [guide](docs/DEVELOPER-GUIDE.md).
+
+---
 
 ## Running it
 
@@ -12,192 +103,38 @@ team's workload in one place.
 scripts\run.bat
 ```
 
-Then open <http://127.0.0.1:8000/>.
-
-To load demo data:
+Then open <http://127.0.0.1:8000/>. To load the demo data pictured above:
 
 ```bash
 python scripts/seed_demo.py
 ```
 
-The seeder only ever inserts. Running it twice adds a second copy of every
-demo task rather than replacing the first.
+> ⚠️ **There is no login.** Anyone who can reach the port can type any name and edit any task. That
+> is a deliberate choice, not an oversight — AD login is the next thing planned, and until it lands a
+> permission system would only *look* like it restricts something. Run this on an internal network.
+>
+> ⚠️ **The seeder only ever inserts.** Running it twice gives you a second copy of every demo task,
+> not a reset.
+>
+> ⚠️ **SQLite is the pilot backend, not the destination.** The migration to SQL Server is written up
+> symbol by symbol in the guide — the placeholder style alone (`:name` → `?`) is a rewrite of the
+> binding logic, not a search-and-replace.
 
-## The screens
+---
 
-| Screen | What it is for |
+## Under the hood
+
+| | |
 |---|---|
-| Sign-in gate | Pick your name, or type a new one. Remembered in the browser. |
-| My Tasks | Your own tasks. Status and progress are editable inline. |
-| Team View | Everyone's tasks, filtered by person, status, project or overdue. |
-| Dashboard | Team-wide totals: active, overdue, due this week, average progress, a per-person breakdown, a status donut and a project bar chart. |
+| **Routes** | [`src/app.py`](src/app.py) — the JSON API and the static mount: `/api/tasks`, `/api/people`, `/api/summary` |
+| **Data** | [`src/repository.py`](src/repository.py) — **every SQL statement in the project**, including the dashboard aggregates |
+| **Validation** | [`src/schemas.py`](src/schemas.py) — Pydantic; rejects bad input at the boundary, so the repository never has to guard for it |
+| **Connection** | [`src/db.py`](src/db.py) — schema and connections, no queries |
+| **Config** | [`config/settings.py`](config/settings.py) — database path, host and port, all overridable by environment variable |
+| **Frontend** | [`src/web/`](src/web) — plain HTML, 6 stylesheets and 11 **native ES modules**: `index.html` has exactly one `<script type="module">`, and [`js/init.js`](src/web/js/init.js) imports the rest. No bundler, no framework, no CDN, no build step |
+| **The donut** | [`src/web/js/donut.js`](src/web/js/donut.js) — one `<circle>` per segment sharing a radius, cut into arcs with `stroke-dasharray`. No charting library |
 
-The Dashboard is deliberately team-wide rather than per-person — it is the
-lead's view of who is loaded and who is stalled. My Tasks is the personal one.
-
-Screenshots of all four live in [`docs/images/`](docs/images/).
-
-Status is a donut because five fixed categories summing to a whole is the
-at-a-glance part-to-whole case; projects stay a bar chart because they grow
-unbounded and a pie of many projects is unreadable. Slice order is fixed and
-semantic, not sorted by count, so a status keeps its colour and position
-however big its slice is — and that order is what keeps adjacent colours
-separable for colourblind readers.
-
-Each status wears one hue everywhere, in `--status-*` tokens in
-`src/web/css/variables.css`. Chart fills and pill text share the hue and
-differ only in lightness for their role. Change them together or the table
-and the chart will disagree.
-
-Three tokens per status — `--status-<slug>-fill` (donut segment),
-`--status-<slug>-text` and `--status-<slug>-soft` (the pill):
-
-| Status | Fill | Pill text | Pill background |
-|---|---|---|---|
-| Not Started | `#6b7280` | `#475569` | `#f1f5f9` |
-| In Progress | `#d97706` | `#b45309` | `#fef3c7` |
-| Done | `#047857` | `#047857` | `#d1fae5` |
-| On Hold | `#4338ca` | `#3730a3` | `#e0e7ff` |
-| Cancelled | `#be123c` | `#be123c` | `#ffe4e6` |
-
-**These are measured, not chosen for looks — check before you change them.**
-The original palette had In Progress and On Hold both in dark amber, which is
-fine on a pill (the word is right there, so colour is redundant) but fails in
-the donut, where colour *is* the identity: they measured ΔE 8.5 apart for
-normal colour vision against a floor of 15, and worse under red-green colour
-blindness. Moving On Hold to indigo fixed it, and lifted that pill's contrast
-from 4.38:1 to 8.06:1 as a side effect.
-
-Every fill clears 3:1 on white and every pill clears WCAG AA 4.5:1 on its own
-background. If you change one, re-check the adjacent pairs in the donut's
-slice order and the pill's contrast — a warmer On Hold would look better and
-read worse.
-
-## How it works
-
-| Layer | File | Responsibility |
-|---|---|---|
-| Config | `config/settings.py` | Database path, host, port. All overridable by environment variable. |
-| Connection | `src/db.py` | Schema and connections. No queries. |
-| Data | `src/repository.py` | Every SQL statement in the project. |
-| Validation | `src/schemas.py` | Rejects bad input at the boundary. |
-| Routes | `src/app.py` | JSON API plus the static frontend mount. |
-| Frontend | `src/web/` | Plain HTML, CSS and JavaScript. No build step. |
-
-## Identity
-
-There is no login yet. Each person picks their name from a dropdown of people
-already known, or types a new one, and the choice is remembered in the browser.
-
-Names are matched **case-insensitively on the server**: `add_person` looks for
-an existing name under any casing and returns that stored spelling, and both
-`POST /api/tasks` and `PATCH /api/tasks/{id}` resolve `owner_name` through it
-before writing. So "ann" and "Ann" are one person no matter which path creates
-them.
-
-That matters more than it looks. `list_tasks` matches `owner_name` exactly, so
-without this a second spelling would show that person an **empty** task list
-while their work sat under the first spelling, and the dashboard would split
-their totals across two rows with nothing visibly wrong.
-
-### When someone leaves
-
-People are **archived, never deleted** — use the *Manage people* panel on Team
-View. Archiving affects only where a name is *offered for assignment*:
-
-| Where | Archived people |
-|---|---|
-| Sign-in gate dropdown | hidden |
-| Task form's Owner field | hidden |
-| Team View's person **filter** | **still listed**, marked `(archived)` |
-| Their tasks, Team View rows, every Dashboard number | **unchanged** |
-
-The filter keeps them deliberately: when someone leaves, finding their
-unfinished tasks to reassign is the whole reason you went looking. Deleting
-them would destroy exactly the record you need at that moment — and because
-`tasks.owner_name` is plain text rather than a foreign key, a delete would not
-even remove their tasks. It would only make them unfindable.
-
-Re-entering an archived name — at the gate, or as a task owner — does **not**
-reactivate them. Restoring is an explicit action, otherwise the archive would
-quietly undo itself.
-
-There are deliberately **no roles and no permission checks**. There is no
-authentication yet, so anyone can type any name and a permission system would
-only look like it restricts something. Once AD login lands, permission comes
-from AD group membership, which IT already maintains.
-
-## Moving to the internal server
-
-1. Copy this folder to the server.
-2. Install the dependencies: `pip install -r requirements.txt`.
-3. Set the environment variables:
-   - `WT_HOST=0.0.0.0`
-   - `WT_PORT=8000`
-   - `WT_DB_BACKEND=sqlserver`
-   - `WT_DB_CONNECTION_STRING=<your ODBC connection string>`
-4. Rewrite the connection in `src/db.py`, then update the SQLite-specific SQL
-   and driver assumptions. They live in three files, listed below by symbol
-   rather than line number — line numbers in this section have gone stale
-   twice already.
-
-   **`src/db.py`**
-   - The `SCHEMA` constant — `AUTOINCREMENT` becomes `IDENTITY(1,1)`, the
-     `DEFAULT (datetime('now'))` column defaults become `GETDATE()`, and
-     `CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS` are not valid
-     T-SQL; they need a real existence check
-     (e.g. `IF NOT EXISTS (SELECT ...) CREATE ...`).
-   - `connect()` — two sqlite3-only things:
-     - `check_same_thread=False` has no pyodbc equivalent and should simply be
-       dropped. It exists because FastAPI runs the sync `get_db` dependency and
-       the sync route handler on *different* threadpool workers, and sqlite3
-       refuses cross-thread use; pyodbc does not enforce that affinity. See the
-       comment on that line for why it is safe here.
-     - `conn.row_factory = sqlite3.Row` has no pyodbc equivalent either —
-       pyodbc rows are positional, not dict-like, so every `dict(row)` in
-       `repository.py` (`_row_to_dict`) needs a matching rewrite.
-   - `init_schema()` — `conn.executescript()` is sqlite3-only; pyodbc executes
-     one statement per call.
-   - `_ensure_people_active_column()` — uses `PRAGMA table_info(people)` to
-     decide whether the `active` column needs adding. `PRAGMA` is SQLite-only;
-     on SQL Server query `INFORMATION_SCHEMA.COLUMNS` instead. The
-     `ALTER TABLE ... ADD COLUMN active INTEGER NOT NULL DEFAULT 1` itself
-     becomes `BIT NOT NULL DEFAULT 1`. Keep the check-then-add shape — it runs
-     on the first request of every server start and must stay idempotent.
-
-   **`src/repository.py`** — this is where most of the work is:
-   - **Placeholder style, the largest single item.** Every query uses named
-     `:name` placeholders; pyodbc only supports positional `?`. This is a
-     rewrite of the binding logic in `create_task`, `update_task` and
-     `list_tasks`, not a search-and-replace.
-   - `date('now')` in the overdue and summary queries becomes
-     `CAST(GETDATE() AS DATE)`, and `datetime('now')` in `update_task`'s
-     `updated_at` refresh becomes `GETDATE()`.
-   - `INSERT OR IGNORE` in `add_person` has no T-SQL equivalent; use
-     `IF NOT EXISTS` or `MERGE`. Keep the case-insensitive lookup above it —
-     that is application behaviour, not a dialect detail.
-   - `cursor.lastrowid` in `create_task` is not populated by pyodbc; use
-     `OUTPUT INSERTED.id` on the `INSERT` instead.
-   - `GROUP BY 1` in `summary`'s project breakdown — SQL Server rejects ordinal
-     positions in `GROUP BY`; spell out the column or expression.
-
-   **`src/app.py`**
-   - `@app.exception_handler(sqlite3.Error)` only catches sqlite3's exception
-     type. Under pyodbc this handler never fires, so database errors stop being
-     logged-and-genericized and the error-handling guarantee in the spec
-     silently lapses. Register the equivalent handler for pyodbc's exception
-     type (e.g. `pyodbc.Error`) alongside or instead of it.
-
-The work stays confined to `db.py`, `repository.py` and that one exception
-handler in `app.py` — `src/schemas.py` and the frontend genuinely don't change.
-But "nothing else changes" would overstate it: the placeholder rewrite in
-`repository.py` and the row-shape change in `db.py` touch most of the queries
-in the file, not just the handful of literal SQLite functions.
-
-## Planned next
-
-1. **AD login** replaces the name gate; `tasks` gains an `ad_username` column.
-2. SQL Server migration as described above.
+---
 
 ## Tests
 
@@ -205,18 +142,27 @@ in the file, not just the handful of literal SQLite functions.
 python -m pytest tests/ -v
 ```
 
-107 tests pass. One is **skipped by design**: `tests/test_smoke_ui.py` drives
-all four screens in a real browser and needs Playwright, which is not
-installed here. To enable it:
+**107 pass, 1 skipped by design** — the skipped one is
+[`tests/test_smoke_ui.py`](tests/test_smoke_ui.py), which drives all four screens in a real browser
+and needs Playwright installed.
 
-```bash
-pip install playwright
-python -m playwright install chromium
-```
+[`tests/test_concurrency.py`](tests/test_concurrency.py) is the one worth knowing about: it fires
+overlapping requests at the real app through the real dependency, because a sequential test cannot
+catch cross-thread connection bugs — the dependency and the handler usually land on the same worker.
+That is exactly how one such bug got through here. Don't replace it with a sequential test.
 
-`tests/test_concurrency.py` is worth knowing about: it fires overlapping
-requests at the real app through the real `get_db` dependency. A single
-sequential request cannot catch cross-thread connection bugs, because the
-dependency and the handler usually land on the same worker — which is exactly
-how one such bug reached production here. Do not replace it with a sequential
-test.
+---
+
+## Documentation
+
+**[docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md)** — the full guide: the layer-by-layer file
+map, the identity and archiving rules with their edge cases, the complete fifteen-value status
+palette with its contrast figures, and the SQL Server migration written up symbol by symbol — every
+SQLite-ism in `db.py`, `repository.py` and `app.py` that has to change, including the exception
+handler that is the easy one to miss.
+
+---
+
+<sub>Internal tool · `.gitignore` keeps the database local — `tasks.db` is **not** in this repo, so a
+fresh clone starts empty. Run `scripts/seed_demo.py` for something to look at. The people in every
+screenshot are seed fixtures, not staff.</sub>
