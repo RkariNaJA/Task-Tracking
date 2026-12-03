@@ -180,5 +180,20 @@ def get_summary(conn: sqlite3.Connection = Depends(get_db)):
     return repo.summary(conn)
 
 
+class RevalidatingStaticFiles(StaticFiles):
+    """Static files that browsers must re-check on every load.
+
+    Without a Cache-Control header, browsers guess a freshness lifetime and
+    keep serving old CSS/JS after a deploy without asking the server.
+    "no-cache" still allows caching, but forces a conditional request, which
+    costs a 304 when nothing changed.
+    """
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 # Must stay last: this mount claims "/" and would otherwise shadow the API.
-app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+app.mount("/", RevalidatingStaticFiles(directory=WEB_DIR, html=True), name="web")

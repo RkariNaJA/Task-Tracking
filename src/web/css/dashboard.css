@@ -1,28 +1,55 @@
+/* ---- KPI tiles: the label reads first as a small mono caption, the
+   figure under it. Order is flipped in CSS so the markup (value, label)
+   and the smoke test that finds tiles by label stay unchanged. ---- */
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .tile {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius-lg);
   padding: var(--space-5);
+  min-height: 136px;
+}
+
+/* A short accent tick on the top edge: the tile's one bit of colour. */
+.tile::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: var(--space-5);
+  width: 24px;
+  height: 2px;
+  background: var(--color-border-strong);
+}
+
+.tile.tone-danger::before {
+  background: var(--color-danger-strong);
+}
+.tile.tone-warning::before {
+  background: var(--color-warning-strong);
 }
 
 .tile-value {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 600;
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
 .tile-label {
   color: var(--color-muted);
-  font-size: 12px;
-  margin-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 
 .tile.tone-danger .tile-value {
@@ -32,46 +59,73 @@
   color: var(--color-warning-strong);
 }
 
+/* ---- Panels ---- */
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius-lg);
   overflow-x: auto;
   padding: var(--space-5);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .panel h3 {
-  font-family: var(--font-display);
   margin: 0 0 var(--space-4);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* The per-person table sits flush inside its panel. */
+.panel .task-table th:first-child,
+.panel .task-table td:first-child {
+  padding-left: 0;
+}
+.panel .task-table th:last-child,
+.panel .task-table td:last-child {
+  padding-right: 0;
+}
+.panel .task-table td:not(:first-child) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.panel .task-table td strong {
+  font-weight: 500;
+  color: var(--color-accent);
 }
 
 .panel-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
+/* ---- By project: thin flat bars, the count in mono at the end. ---- */
 .bar-row {
   display: grid;
-  grid-template-columns: 140px 1fr 40px;
+  grid-template-columns: 160px 1fr 32px;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.bar-row:last-child {
+  border-bottom: none;
 }
 
 .bar-label {
-  font-size: 12px;
-  color: var(--color-muted);
+  font-size: 14px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bar-track {
   background: var(--color-neutral-soft);
   border-radius: var(--radius-full);
-  height: 14px;
+  height: 6px;
   overflow: hidden;
 }
 
@@ -79,13 +133,12 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent));
+  background: var(--color-accent);
 }
 
 .bar-count {
   text-align: right;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
   color: var(--color-muted);
 }
 
@@ -98,12 +151,32 @@
   }
 }
 
-/* "By status" donut -- see src/web/js/donut.js for the segment math. */
+@media (max-width: 480px) {
+  .tiles {
+    gap: var(--space-3);
+  }
+  .tile {
+    min-height: 112px;
+    padding: var(--space-4);
+  }
+  .tile::before {
+    left: var(--space-4);
+  }
+  .tile-value {
+    font-size: 28px;
+  }
+  .bar-row {
+    grid-template-columns: 110px 1fr 28px;
+    gap: var(--space-3);
+  }
+}
+
+/* ---- "By status" donut -- see src/web/js/donut.js for the segment math. */
 
 .donut-panel-body {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-6);
   flex-wrap: wrap;
 }
 
@@ -120,7 +193,7 @@
   display: block;
   /* A short grow-in on mount, never a spin -- recessive chrome (no
      rotating animation, no drop shadow, no 3D). */
-  animation: donut-grow-in 0.4s ease-out;
+  animation: donut-grow-in 0.4s var(--m-ease);
   transform-origin: center;
 }
 
@@ -137,15 +210,15 @@
 
 .donut-segment {
   cursor: pointer;
-  transition: filter 0.15s ease;
+  transition: filter var(--m-in) var(--m-ease);
 }
 
-/* The hover/focus lift interaction.md asks for -- a slight brighten, no
-   outline or shadow, so the mark responds without adding chart chrome. */
+/* The hover/focus lift -- a slight brighten, no outline or shadow, so the
+   mark responds without adding chart chrome. */
 .donut-segment:hover,
 .donut-segment.is-hovered,
 .donut-segment:focus-visible {
-  filter: brightness(1.12);
+  filter: brightness(1.15);
   outline: none;
 }
 
@@ -160,18 +233,16 @@
 }
 
 .donut-total {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 600;
+  font-size: 30px;
+  font-weight: 400;
   color: var(--color-text);
   line-height: 1.1;
 }
 
 .donut-total-label {
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .donut-tooltip {
@@ -179,10 +250,10 @@
   z-index: 20;
   pointer-events: none;
   background: var(--color-text);
-  color: #fff;
+  color: var(--color-bg);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: nowrap;
   transform: translate(-50%, calc(-100% - 8px));
@@ -190,34 +261,39 @@
 
 .donut-tooltip-label {
   display: block;
-  color: #fff;
-  opacity: 0.8;
+  color: var(--color-bg);
+  opacity: 0.75;
 }
 
 .donut-legend {
   list-style: none;
   margin: 0;
   padding: 0;
-  flex: 1 1 180px;
-  min-width: 180px;
+  flex: 1 1 200px;
+  min-width: 200px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .donut-legend-row {
   display: grid;
-  grid-template-columns: 12px 1fr auto auto;
+  grid-template-columns: 10px 1fr auto auto;
   align-items: center;
-  gap: var(--space-2);
-  font-size: 13px;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  font-size: 14px;
+}
+
+.donut-legend-row:last-child {
+  border-bottom: none;
 }
 
 .donut-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-full);
-  /* The swatch alone carries the series color -- the text beside it stays
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  /* The swatch alone carries the series colour -- the text beside it stays
      on --color-text/--color-muted (see donut-legend-label/-count/-pct). */
 }
 
@@ -227,15 +303,14 @@
 
 .donut-legend-count {
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }
 
 .donut-legend-pct {
-  color: var(--color-muted);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  font-size: 13px;
   text-align: right;
-  min-width: 38px;
+  min-width: 44px;
 }
 
 @media (max-width: 480px) {

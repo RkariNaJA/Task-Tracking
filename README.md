@@ -22,10 +22,10 @@ you pick your name  →  record your tasks  →  SQLite  →  the lead's dashboa
 
 ![The Dashboard: four KPI cards, tasks per person, a status donut and a per-project bar chart](docs/images/dashboard-desktop.png)
 
-<sub>The **Dashboard** on demo data (`scripts/seed_demo.py` — Ann, Bee and Cee are fixtures, not
-staff). What it shows: the four team-wide totals, who is carrying what, and the status donut. Note
-**Active tasks 4** against **5 TASKS** in the donut — "active" excludes Done and Cancelled, the
-donut counts every task. Both numbers are correct; they answer different questions.</sub>
+<sub>The **Dashboard** on pilot data, with the "Given by" names replaced by *Lead A–D*. What it
+shows: the four team-wide totals, who is carrying what, and the status donut. Note **Active tasks 2**
+against **11 tasks** in the donut — "active" excludes Done and Cancelled, the donut counts every
+task. Both numbers are correct; they answer different questions.</sub>
 
 ---
 
@@ -69,6 +69,11 @@ The Dashboard is deliberately **team-wide rather than per-person** — it is the
 loaded and who is stalled. My Tasks is the personal one. Screenshots of all four, desktop and phone,
 are in [`docs/images/`](docs/images/).
 
+![My Tasks: one person's tasks with inline status and progress, dates, who gave it, project and priority](docs/images/my-tasks-desktop.png)
+
+<sub>**My Tasks** for PCK: each row's status and progress can be changed right in the table, with no
+form to open. Cancelled, Done and In Progress each keep the colour they have in the Dashboard donut.</sub>
+
 ---
 
 ## The status colours are measured, not chosen
@@ -103,7 +108,7 @@ position however big its slice is — and that fixed order is what keeps adjacen
 scripts\run.bat
 ```
 
-Then open <http://127.0.0.1:8000/>. To load the demo data pictured above:
+Then open <http://127.0.0.1:9040/>. To load some demo data to try it with:
 
 ```bash
 python scripts/seed_demo.py
@@ -164,5 +169,5 @@ handler that is the easy one to miss.
 ---
 
 <sub>Internal tool · `.gitignore` keeps the database local — `tasks.db` is **not** in this repo, so a
-fresh clone starts empty. Run `scripts/seed_demo.py` for something to look at. The people in every
-screenshot are seed fixtures, not staff.</sub>
+fresh clone starts empty. Run `scripts/seed_demo.py` for something to look at. The screenshots show
+pilot data with the "Given by" names replaced by *Lead A–D*.</sub>

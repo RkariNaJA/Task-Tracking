@@ -10,107 +10,171 @@
   display: none !important;
 }
 
+html,
 body {
   margin: 0;
+}
+
+/* A faint 48px measuring grid on the ground -- the one "tech" texture the
+   page carries. It sits behind panels (which are opaque), so it only shows
+   in the gutters and never under text people read. */
+body {
   font-family: var(--font);
-  background: var(--color-bg);
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--color-text);
-  font-size: 14px;
-  line-height: 1.5;
+  background-color: var(--color-bg);
+  background-image: linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: -1px -1px;
   -webkit-font-smoothing: antialiased;
 }
 
-h1 {
+h1,
+h2,
+h3 {
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.025em;
   margin: 0;
 }
-h2 {
-  font-family: var(--font-display);
+h1 {
   font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 0;
+}
+h2 {
+  font-size: 28px;
+  letter-spacing: -0.035em;
+}
+
+/* Figures, dates and codes read as instrument output. */
+.mono,
+.tile-value,
+.date-value,
+.bar-count,
+.donut-total,
+.donut-legend-count,
+.donut-legend-pct,
+.progress-label {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 button {
   font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 36px;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: transparent;
   color: var(--color-text);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-button:hover {
-  background: var(--color-bg);
-  border-color: var(--color-muted);
+  transition: background-color var(--m-out) var(--m-ease),
+    border-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease),
+    transform var(--m-out) var(--m-ease);
 }
 
 button.primary {
-  background: var(--color-accent-strong);
-  border-color: var(--color-accent-strong);
-  color: #fff;
-  font-weight: 600;
-  box-shadow: var(--shadow-soft);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
-button.primary:hover {
-  background: var(--color-accent-strong-hover);
-  border-color: var(--color-accent-strong-hover);
+/* Hover steps the box 1px up and the fill toward the ink; press sinks it
+   1px below rest. Fine pointers only, so touch never gets a stuck hover. */
+@media (hover: hover) and (pointer: fine) {
+  button:hover {
+    transition-duration: var(--m-in);
+    background: var(--color-neutral-soft);
+    border-color: var(--color-text);
+    transform: translateY(-1px);
+  }
+  button.primary:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+  }
+}
+
+button:active {
+  transition-duration: var(--m-press);
+  transform: translateY(1px) scale(0.985);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 input,
 select,
 textarea {
   font: inherit;
+  font-size: 15px;
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-bg);
   color: inherit;
   width: 100%;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--m-in) var(--m-ease),
+    box-shadow var(--m-in) var(--m-ease);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
 }
 
 input[type="checkbox"],
 input[type="radio"] {
   width: auto;
+  min-height: 0;
   padding: 0;
-  accent-color: var(--color-accent-strong);
+  accent-color: var(--color-accent);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--color-accent-strong);
+  border-color: var(--color-accent);
   box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
-input[type="checkbox"]:focus,
-input[type="radio"]:focus {
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
   box-shadow: none;
-  outline: 2px solid var(--color-accent-strong);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
 label {
   display: block;
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   margin-bottom: var(--space-1);
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
 .field-error {
   color: var(--color-danger-strong);
-  font-size: 12px;
-  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  margin: var(--space-2) 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color !important;
+  }
+  button:hover,
+  button:active {
+    transform: none;
+  }
 }

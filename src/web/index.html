@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Web-Tracking</title>
-    <!-- Webfonts for the warm & approachable visual direction. variables.css
+    <!-- Epilogue + JetBrains Mono, dealt by the taste-skill. variables.css
          keeps a full system-font fallback so the app still looks deliberate
          if this internal server has no outbound internet access. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/variables.css" />
@@ -26,8 +27,11 @@
     <!-- Name gate: shown until a user is chosen -->
     <section id="gate" class="gate" hidden>
       <div class="gate-card">
-        <h1>Web-Tracking</h1>
-        <p>Choose your name to continue.</p>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>Web-Tracking</h1>
+        </div>
+        <p>Choose your name to see your tasks and the team's.</p>
         <label for="gate-select">Team member</label>
         <select id="gate-select"></select>
         <label for="gate-new">Or add a new name</label>
@@ -40,26 +44,38 @@
     <!-- Main app: shown once a user is chosen -->
     <div id="app" hidden>
       <header class="app-header">
-        <h1>Web-Tracking</h1>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>Web-Tracking</h1>
+        </div>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab is-active" data-screen="my-tasks" role="tab">
+            My Tasks
+          </button>
+          <button class="tab" data-screen="team" role="tab">Team View</button>
+          <button class="tab" data-screen="dashboard" role="tab">Dashboard</button>
+        </nav>
+
         <div class="app-header-user">
-          <span id="current-user"></span>
+          <span class="user-chip">
+            <span class="user-dot" aria-hidden="true"></span>
+            <span id="current-user"></span>
+          </span>
           <button id="switch-user" type="button">Switch user</button>
         </div>
       </header>
-
-      <nav class="tabs" role="tablist">
-        <button class="tab is-active" data-screen="my-tasks" role="tab">
-          My Tasks
-        </button>
-        <button class="tab" data-screen="team" role="tab">Team View</button>
-        <button class="tab" data-screen="dashboard" role="tab">Dashboard</button>
-      </nav>
 
       <main>
         <section id="screen-my-tasks" class="screen">
           <div class="screen-bar">
             <h2>My Tasks</h2>
-            <button id="add-task" type="button" class="primary">+ Add Task</button>
+            <button id="add-task" type="button" class="primary">
+              <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+              Add Task
+            </button>
           </div>
           <div id="my-tasks-table"></div>
         </section>

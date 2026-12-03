@@ -1,86 +1,76 @@
 :root {
-  /* Warm & approachable palette, ported from .superdesign/chosen/warm-approachable.html */
-  --color-bg: #fafaf9;
-  --color-surface: #ffffff;
-  --color-border: #e7e5e4;
-  --color-border-soft: #f0efed;
-  --color-text: #44403c;
-  --color-muted: #78716c;
+  /* Dark "instrument panel" direction. Palette and type were dealt by the
+     taste-skill's start.mjs (palette green-black-bone, pairing Epilogue +
+     JetBrains Mono, radius sharp) rather than picked by eye. The interface
+     stays near-neutral; colour is reserved for one accent and the status
+     language below. */
+  color-scheme: dark;
 
-  /* Brand accent (warm amber). The base tone is for decorative fills and
-     light chips paired with dark text; the "strong" tone is for anywhere
-     the color itself carries text or sits under white text, since the
-     base amber is under 2:1 contrast on white and fails WCAG AA on its own. */
-  --color-accent: #f59e0b;
-  --color-accent-strong: #b45309;
-  --color-accent-soft: #fef3c7;
-  /* Hover state for accent-strong surfaces (button.primary) — kept as its
-     own token even though it currently matches --color-warning-strong's
-     value, since the two mean different things and may diverge later. */
-  --color-accent-strong-hover: #92400e;
+  --color-bg: #161c1a;
+  --color-surface: #1f2725;
+  --color-raised: #262f2d;
+  /* Hairlines are the ink at low alpha, so every line on the page is one
+     family instead of a handful of unrelated greys. */
+  --color-border: rgba(227, 226, 218, 0.14);
+  --color-border-soft: rgba(227, 226, 218, 0.07);
+  --color-border-strong: rgba(227, 226, 218, 0.32);
+  --color-text: #e3e2da; /* 11.75:1 on surface, 13.30:1 on bg */
+  --color-muted: #8e948d; /* 4.92:1 on surface, 5.57:1 on bg */
+  --color-grid: rgba(227, 226, 218, 0.035);
 
-  --color-success: #10b981;
-  --color-success-strong: #047857;
-  --color-success-soft: #d1fae5;
+  /* The one accent: the primary button, the current tab, focus, the
+     progress fill. Its label is the ground colour (9.33:1). */
+  --color-accent: #9fc7b8;
+  --color-accent-ink: #161c1a;
+  --color-accent-hover: #c0dbd1;
+  --color-accent-soft: rgba(159, 199, 184, 0.16);
 
-  --color-warning: #f59e0b;
-  /* #b45309 on --color-warning-soft measures ~4.38:1 — just under WCAG AA's
-     4.5:1 for normal text. #92400e on the same background measures ~6.19:1
-     (see task-15-report.md "Fix round 4"), so this is the on-hold pair's
-     actual "strong" text color, distinct from --color-accent-strong even
-     though the two used to share a value. */
-  --color-warning-strong: #92400e;
-  --color-warning-soft: #ffedd5;
+  /* Danger / warning / success, as text on the dark surface and as a
+     dark-tinted chip + light text pair. The chip pairs reuse the status
+     pairs below (each measured >= 8.5:1), so no unverified pair is added. */
+  --color-danger-strong: #ff8a9c; /* 6.81:1 on surface */
+  --color-danger-soft: #3f1a22;
+  --color-warning-strong: #ffd08a;
+  --color-warning-soft: #3b2d17;
+  --color-success-strong: #7fe3bd;
+  --color-success-soft: #123629;
 
-  --color-danger: #f43f5e;
-  --color-danger-strong: #be123c;
-  --color-danger-soft: #ffe4e6;
+  --color-neutral-soft: rgba(227, 226, 218, 0.08);
 
-  --color-neutral-soft: #f5f5f4;
+  /* One status colour language, shared by the dashboard donut and the
+     table's status selects: same hue per status everywhere, a saturated
+     "fill" for the chart mark, a dark-tinted "soft" ground with light
+     "text" for the select.
 
-  /* One status color language, shared by the dashboard donut and the table's
-     status pills/select tints -- same hue per status everywhere, differing
-     only in lightness for the role (a small saturated "fill" for the chart
-     segment vs. a soft background + strong text pair for the pill/select).
-     Validated as a set: all five fills clear 3:1 against white for a chart
-     mark, all five text/soft pairs clear 4.5:1 WCAG AA, and the fixed slice
-     order Not Started/In Progress/Done/On Hold/Cancelled keeps every
-     adjacent pair (including the amber/indigo split and the Done/Cancelled
-     pair) colorblind-separable. Kept as their own tokens rather than reused
-     from the existing --color-warning and --color-success tokens even
-     where a value currently coincides, since these mean "this status"
-     specifically and the shared tokens mean unrelated things (tone-warning
-     tiles, the archived-person pill) that must be free to diverge later. */
-  --status-not-started-fill: #6b7280;
-  --status-not-started-text: #475569;
-  --status-not-started-soft: #f1f5f9;
+     Re-measured for the dark ground (the light-theme values in the
+     developer guide were tuned for white and fail here). Against the panel
+     surface #1f2725: every fill clears 3:1 (lowest: Cancelled 3.96, Done
+     4.28), every text/soft pair clears 4.5:1 (lowest 8.59). Adjacent slices
+     in the fixed order Not Started / In Progress / Done / On Hold /
+     Cancelled (wrapping) clear CIEDE2000 15 for normal vision (31.9),
+     protanopia (19.1) and deuteranopia (27.7), Machado 2009 simulation.
+     On Hold is blue, not indigo: hue under 270 keeps it out of violet. */
+  --status-not-started-fill: #b9c1c9;
+  --status-not-started-text: #cfd6dd;
+  --status-not-started-soft: #2a3236;
 
-  --status-in-progress-fill: #d97706;
-  --status-in-progress-text: #b45309;
-  --status-in-progress-soft: #fef3c7;
+  --status-in-progress-fill: #f6b74e;
+  --status-in-progress-text: #ffd08a;
+  --status-in-progress-soft: #3b2d17;
 
-  --status-done-fill: #047857;
-  --status-done-text: #047857;
-  --status-done-soft: #d1fae5;
+  --status-done-fill: #1d9a6c;
+  --status-done-text: #7fe3bd;
+  --status-done-soft: #123629;
 
-  /* Moves from amber to indigo -- the old On Hold pill sat at ΔE 8.5 from
-     In Progress (both dark amber) against a colorblind-separation floor of
-     15, and its own text/soft pair measured 4.38:1, just under WCAG AA's
-     4.5:1. Indigo fixes both: it separates cleanly from In Progress and its
-     text/soft pair measures 8.06:1. */
-  --status-on-hold-fill: #4338ca;
-  --status-on-hold-text: #3730a3;
-  --status-on-hold-soft: #e0e7ff;
+  --status-on-hold-fill: #5b9cf5;
+  --status-on-hold-text: #a9cbff;
+  --status-on-hold-soft: #172b47;
 
-  --status-cancelled-fill: #be123c;
-  --status-cancelled-text: #be123c;
-  --status-cancelled-soft: #ffe4e6;
+  --status-cancelled-fill: #e8455f;
+  --status-cancelled-text: #ffb0bd;
+  --status-cancelled-soft: #3f1a22;
 
-  /* Modal backdrop — --color-text (#44403c) at 50% opacity. Spelled out as
-     rgb() rather than derived from --color-text, since plain CSS custom
-     properties can't apply alpha to another token's value without
-     color-mix(), which isn't assumed here. */
-  --color-backdrop: rgba(68, 64, 60, 0.5);
+  --color-backdrop: rgba(10, 13, 12, 0.72);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -88,18 +78,26 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --space-7: 40px;
+  --space-7: 48px;
 
-  --radius-sm: 8px;
-  --radius: 12px;
+  /* Sharp radius family (4 / 6 / 8): this is a tool, not a consumer app. */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
   --radius-full: 999px;
 
-  --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  /* Motion tokens from the taste-skill's motion layer: one ease for every
+     UI step, hover in faster than out, no bounce. */
+  --m-in: 140ms;
+  --m-out: 200ms;
+  --m-press: 90ms;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Webfonts first, full system stack after so an offline internal server
      still renders a deliberate, legible UI if the fonts never load. */
-  --font-display: "Outfit", -apple-system, "Segoe UI", Roboto,
-    "Noto Sans Thai", sans-serif;
-  --font: "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto,
-    "Noto Sans Thai", sans-serif;
+  --font: "Epilogue", -apple-system, "Segoe UI", Roboto, "Noto Sans Thai",
+    sans-serif;
+  --font-display: var(--font);
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas,
+    "Noto Sans Thai", monospace;
 }

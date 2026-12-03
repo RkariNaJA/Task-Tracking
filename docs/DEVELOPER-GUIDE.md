@@ -15,7 +15,7 @@ and keep the progress current; the lead sees the whole team's workload in one pl
 scripts\run.bat
 ```
 
-Then open <http://127.0.0.1:8000/>.
+Then open <http://127.0.0.1:9040/>.
 
 To load demo data:
 
@@ -57,11 +57,11 @@ Three tokens per status — `--status-<slug>-fill` (donut segment),
 
 | Status | Fill | Pill text | Pill background |
 |---|---|---|---|
-| Not Started | `#6b7280` | `#475569` | `#f1f5f9` |
-| In Progress | `#d97706` | `#b45309` | `#fef3c7` |
-| Done | `#047857` | `#047857` | `#d1fae5` |
-| On Hold | `#4338ca` | `#3730a3` | `#e0e7ff` |
-| Cancelled | `#be123c` | `#be123c` | `#ffe4e6` |
+| Not Started | `#b9c1c9` | `#cfd6dd` | `#2a3236` |
+| In Progress | `#f6b74e` | `#ffd08a` | `#3b2d17` |
+| Done | `#1d9a6c` | `#7fe3bd` | `#123629` |
+| On Hold | `#5b9cf5` | `#a9cbff` | `#172b47` |
+| Cancelled | `#e8455f` | `#ffb0bd` | `#3f1a22` |
 
 **These are measured, not chosen for looks — check before you change them.**
 The original palette had In Progress and On Hold both in dark amber, which is
@@ -71,10 +71,17 @@ normal colour vision against a floor of 15, and worse under red-green colour
 blindness. Moving On Hold to indigo fixed it, and lifted that pill's contrast
 from 4.38:1 to 8.06:1 as a side effect.
 
-Every fill clears 3:1 on white and every pill clears WCAG AA 4.5:1 on its own
-background. If you change one, re-check the adjacent pairs in the donut's
-slice order and the pill's contrast — a warmer On Hold would look better and
-read worse.
+The app is now dark, so the values above were re-measured for the panel
+surface `#1f2725` (the light-theme set failed there: three fills fell under
+3:1). Every fill clears 3:1 on that surface (lowest: Cancelled 3.96:1) and
+every pill clears WCAG AA 4.5:1 on its own background (lowest 8.59:1).
+Adjacent slices in the donut order, wrapping round, measure at least CIEDE2000
+15 apart for normal vision (31.9), protanopia (19.1) and deuteranopia (27.7),
+simulated with the Machado 2009 matrices. On Hold moved from indigo to blue so
+its hue stays out of violet.
+
+If you change one, re-check the adjacent pairs in the donut's slice order and
+the pill's contrast — a warmer On Hold would look better and read worse.
 
 ## How it works
 
@@ -154,7 +161,7 @@ from AD group membership, which IT already maintains.
 2. Install the dependencies: `pip install -r requirements.txt`.
 3. Set the environment variables:
    - `WT_HOST=0.0.0.0`
-   - `WT_PORT=8000`
+   - `WT_PORT=9040`
    - `WT_DB_BACKEND=sqlserver`
    - `WT_DB_CONNECTION_STRING=<your ODBC connection string>`
 4. Rewrite the connection in `src/db.py`, then update the SQLite-specific SQL

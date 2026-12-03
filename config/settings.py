@@ -14,4 +14,4 @@ DB_PATH = os.getenv("WT_DB_PATH", str(BASE_DIR / "tasks.db"))
 DB_CONNECTION_STRING = os.getenv("WT_DB_CONNECTION_STRING", "")
 
 HOST = os.getenv("WT_HOST", "127.0.0.1")
-PORT = int(os.getenv("WT_PORT", "8000"))
+PORT = int(os.getenv("WT_PORT", "9040"))

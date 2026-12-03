@@ -6,17 +6,14 @@
 #my-tasks-table,
 #team-table {
   overflow-x: auto;
-  border-radius: var(--radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
 .task-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-soft);
-  overflow: hidden;
 }
 
 /* Only the wide My Tasks / Team View tables need explicit column control —
@@ -34,7 +31,9 @@
 
 .task-table th,
 .task-table td {
-  padding: var(--space-4);
+  /* 12px sides: the mono column heads are wider than the old sans ones,
+     and "Priority" needs 62px of its 90px column. */
+  padding: var(--space-4) var(--space-3);
   text-align: left;
   border-bottom: 1px solid var(--color-border-soft);
   vertical-align: middle;
@@ -59,24 +58,36 @@
   border-bottom: none;
 }
 
-.task-table tr:hover {
-  background: var(--color-bg);
+.task-table tbody tr {
+  transition: background-color var(--m-out) var(--m-ease);
 }
 
+.task-table tbody tr:hover {
+  background: var(--color-raised);
+  transition-duration: var(--m-in);
+}
+
+/* Column heads read as instrument labels: mono, 13px, sentence case as
+   written in the renderers -- never tracked capitals. */
 .task-table th {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
   color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  background: var(--color-bg);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
+}
+
+/* A 2px rail on the left edge marks an overdue row before the eye reaches
+   the date. */
+.task-table tr.is-overdue td:first-child {
+  box-shadow: inset 2px 0 0 var(--color-danger-strong);
 }
 
 .task-table tr.is-overdue .cell-due {
   color: var(--color-danger-strong);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Start/Due/End stacked as one labelled line each (Fix round 3), instead
@@ -98,28 +109,28 @@
 
 .date-label {
   flex: none;
-  width: 34px;
+  width: 38px;
   color: var(--color-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: 13px;
 }
 
 .date-value {
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }
 
 .flag-overdue {
   display: inline-block;
   margin-left: var(--space-2);
   padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-danger-strong);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  border: 1px solid var(--color-danger-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  vertical-align: 1px;
 }
 
 /* .task-table td (0,1,1) is more specific than a bare .cell-title/.cell-note
@@ -129,7 +140,7 @@
    ellipsize instead of wrapping (found happening exactly that way while
    testing this fix). */
 .task-table .cell-title {
-  font-weight: 600;
+  font-weight: 500;
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -137,7 +148,7 @@
 
 .task-table .cell-note {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   margin-top: var(--space-1);
   max-width: 240px;
@@ -152,90 +163,107 @@
 
 /* The Edit/Delete buttons only need to read as compact row actions, not
    full-size call-to-action buttons — tightening them (rather than the
-   global button style used by "+ Add Task" etc.) is what buys back the
+   global button style used by "Add Task" etc.) is what buys back the
    width the legible status control needs, without touching type size. */
 .cell-actions button {
+  min-height: 32px;
   padding: var(--space-1) var(--space-3);
+  font-size: 13px;
 }
 
-/* Same palette the .pill-* variants used before the status-collapse rewrite,
-   applied to the edit-status
-   select itself so the control that shows the value also carries the
-   at-a-glance color cue — one control instead of a select-plus-pill pair.
-   Pulled from the --status-*-fill/text/soft tokens in variables.css, the
-   same ones the dashboard donut uses, so the table and the chart agree on
-   what each status looks like. */
+.cell-actions button + button {
+  margin-left: var(--space-1);
+}
+
+/* The status select carries the status colour itself -- one control
+   instead of a select-plus-pill pair. Pulled from the --status-* tokens in
+   variables.css, the same ones the dashboard donut uses, so the table and
+   the chart agree on what each status looks like. */
 .select-not-started {
-  background: var(--status-not-started-soft);
+  background-color: var(--status-not-started-soft);
   color: var(--status-not-started-text);
-  border-color: var(--status-not-started-text);
+  border-color: var(--status-not-started-fill);
 }
 .select-in-progress {
-  background: var(--status-in-progress-soft);
+  background-color: var(--status-in-progress-soft);
   color: var(--status-in-progress-text);
-  border-color: var(--status-in-progress-text);
+  border-color: var(--status-in-progress-fill);
 }
 .select-done {
-  background: var(--status-done-soft);
+  background-color: var(--status-done-soft);
   color: var(--status-done-text);
-  border-color: var(--status-done-text);
+  border-color: var(--status-done-fill);
 }
 .select-on-hold {
-  background: var(--status-on-hold-soft);
+  background-color: var(--status-on-hold-soft);
   color: var(--status-on-hold-text);
-  border-color: var(--status-on-hold-text);
+  border-color: var(--status-on-hold-fill);
 }
 .select-cancelled {
-  background: var(--status-cancelled-soft);
+  background-color: var(--status-cancelled-soft);
   color: var(--status-cancelled-text);
-  border-color: var(--status-cancelled-text);
+  border-color: var(--status-cancelled-fill);
 }
 
+/* Progress: a thin flat bar with the figure beside it rather than printed
+   over the fill, so the number never fights the bar for contrast. */
 .progress {
   position: relative;
-  height: 18px;
-  margin-top: var(--space-2);
+  height: 6px;
+  margin: var(--space-2) 44px 0 0;
   background: var(--color-neutral-soft);
   border-radius: var(--radius-full);
-  overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent));
-  transition: width 0.3s ease-out;
+  max-width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transition: width 0.3s var(--m-ease);
 }
 
 .progress-label {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text);
-  text-shadow: 0 0 4px var(--color-surface), 0 0 4px var(--color-surface);
+  top: 50%;
+  right: -44px;
+  width: 38px;
+  transform: translateY(-50%);
+  text-align: right;
+  font-size: 13px;
+  color: var(--color-muted);
 }
 
 .empty {
   color: var(--color-muted);
-  padding: var(--space-6);
+  padding: var(--space-7) var(--space-6);
+  margin: 0;
   text-align: center;
   background: var(--color-surface);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
 }
 
 .edit-status {
   /* Column width comes from the <colgroup> now (190px, sized for the
      longest option, "Not Started" ≈77px, plus padding/border/arrow room) —
      the select itself just fills it via the inherited width: 100%. */
-  font-weight: 600;
-  border-width: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 36px;
 }
 
 /* Column width comes from the <colgroup> (124px) under table-layout: fixed;
    max-width here just keeps the number input from stretching to fill it. */
 .edit-progress {
   max-width: 90px;
+  min-height: 32px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
 }
