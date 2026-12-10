@@ -71,10 +71,14 @@ normal colour vision against a floor of 15, and worse under red-green colour
 blindness. Moving On Hold to indigo fixed it, and lifted that pill's contrast
 from 4.38:1 to 8.06:1 as a side effect.
 
-The app is now dark, so the values above were re-measured for the panel
-surface `#1f2725` (the light-theme set failed there: three fills fell under
-3:1). Every fill clears 3:1 on that surface (lowest: Cancelled 3.96:1) and
-every pill clears WCAG AA 4.5:1 on its own background (lowest 8.59:1).
+The panels are translucent glass over a moving WebGL planet, so the values
+above were re-measured against the data surface, `--glass-data`
+(`rgba(9,14,30,.84)`), in two cases: over the bare navy ground (composites to
+`#080d1c`) and over a bright patch of planet (`#232a3c`, the worst case).
+Every fill clears 3:1 in both (lowest: Cancelled 5.02:1 dark, 3.71:1 bright;
+Done 5.43:1 and 4.01:1), and every pill clears WCAG AA 4.5:1 on its own
+opaque background (lowest 8.59:1). The fifteen values themselves did not
+change in the redesign; only the surface they sit on did.
 Adjacent slices in the donut order, wrapping round, measure at least CIEDE2000
 15 apart for normal vision (31.9), protanopia (19.1) and deuteranopia (27.7),
 simulated with the Machado 2009 matrices. On Hold moved from indigo to blue so
@@ -82,6 +86,43 @@ its hue stays out of violet.
 
 If you change one, re-check the adjacent pairs in the donut's slice order and
 the pill's contrast — a warmer On Hold would look better and read worse.
+
+## The look and the planet background
+
+Deep-space styling: near-black navy (`--bg #04060f`), one mint accent
+(`--accent #5df0a8`), the Inter font with tabular figures, and rounded glass
+panels. All tokens are in `src/web/css/variables.css`.
+
+**Anything that carries text sits on `--glass-data`, not the lighter
+`--glass`/`--glass-2`.** The measurements above only hold on that surface: on
+`--glass-2` (`.65` alpha) muted text over the bright planet drops to 3.21:1,
+under AA. Tables, charts, stat tiles and the gate card use it; the modal's fill
+is more opaque still.
+
+**The planet** is `src/web/js/planet.js`, with its GLSL in
+`src/web/js/planet/shaders.js`: a GLTF Earth with day/night shading, city
+lights, three cloud shells, an atmosphere glow, stars, drifting motes and gold
+markers on land, behind every screen on a fixed `<canvas class="planet-canvas">`.
+
+- **It moves between poses, not with a long scroll.** `POSES` in `planet.js`
+  sets a position, scale and turn per screen — huge and low behind the gate,
+  bottom-right on My Tasks, bottom-left on Team View, a horizon on the
+  Dashboard. A `MutationObserver` on the `hidden` attributes picks the pose,
+  so the app's own modules know nothing about the planet. Scrolling within a
+  screen lifts and turns it slightly.
+- **It is fetched from outside.** Three.js r143 comes from unpkg through the
+  import map in `index.html` (pinned: the shader injection depends on that
+  release's chunk names), the DRACO decoder from gstatic, and the three model
+  and texture files from the asset bucket at `api.getlayers.ai`. Lenis (smooth
+  scroll, `src/web/js/motion.js`) also comes from unpkg.
+- **It fails quietly.** `planet.js` and `motion.js` are separate module
+  scripts, not imports of `init.js`, so an unreachable CDN stops only them.
+  The body's CSS gradient is the fallback background.
+- **It costs GPU the whole time a tab is open:** three composers, two with
+  bloom, every frame. The pixel ratio is capped at 2. The canvas is
+  `pointer-events: none` and never handles input.
+- `prefers-reduced-motion` turns off the entrance animations, the smooth
+  scroll and the planet's rise on load.
 
 ## How it works
 
@@ -92,13 +133,16 @@ the pill's contrast — a warmer On Hold would look better and read worse.
 | Data | `src/repository.py` | Every SQL statement in the project. |
 | Validation | `src/schemas.py` | Rejects bad input at the boundary. |
 | Routes | `src/app.py` | JSON API plus the static frontend mount. |
-| Frontend | `src/web/` | Plain HTML, 6 stylesheets, 11 JS files. No build step. |
+| Frontend | `src/web/` | Plain HTML, 6 stylesheets, 11 app modules plus `motion.js`, `planet.js` and `planet/shaders.js`. No build step. |
 | Docs | `README.md` · `docs/DEVELOPER-GUIDE.md` | The landing page is for anyone who finds the repo; this file is for whoever runs or edits it. Change logic and both may need updating. |
 
-**The frontend is native ES modules, not classic scripts.** `src/web/index.html` has exactly one
-`<script type="module" src="js/init.js">`; `init.js` imports the other ten, and every one of the
-eleven files uses `export`. So load order is resolved by the import graph, not by tag order, and
-adding a module means adding an `import` — not a `<script>` tag. Nothing is fetched from a CDN.
+**The frontend is native ES modules, not classic scripts.** The app itself is one entry point,
+`<script type="module" src="js/init.js">`; `init.js` imports the other ten app modules, and every
+one of those eleven files uses `export`. So load order is resolved by the import graph, not by tag
+order, and adding an app module means adding an `import` — not a `<script>` tag. `index.html` also
+has two more module scripts, `js/motion.js` and `js/planet.js`, kept separate on purpose because
+they fetch from CDNs (see [The look and the planet background](#the-look-and-the-planet-background));
+the app's own code never does.
 
 ### A number that looks wrong and is not
 
