@@ -5,13 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <title>Web-Tracking</title>
-    <!-- Epilogue + JetBrains Mono, dealt by the taste-skill. variables.css
-         keeps a full system-font fallback so the app still looks deliberate
-         if this internal server has no outbound internet access. -->
+    <!-- Inter, with a full system-font fallback in variables.css so the app
+         still renders cleanly if this server has no internet access. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/variables.css" />
@@ -20,89 +19,129 @@
     <link rel="stylesheet" href="css/table.css" />
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/modal.css" />
+    <!-- Three.js r143 for the background planet (js/planet.js). Pinned: the
+         planet shader injection depends on that release's chunk names. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.143.0/build/three.module.js",
+          "three/examples/jsm/": "https://unpkg.com/three@0.143.0/examples/jsm/"
+        }
+      }
+    </script>
   </head>
   <body>
-    <div id="error-banner" class="error-banner" hidden></div>
+    <canvas class="planet-canvas" aria-hidden="true"></canvas>
 
-    <!-- Name gate: shown until a user is chosen -->
-    <section id="gate" class="gate" hidden>
-      <div class="gate-card">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <h1>Web-Tracking</h1>
+    <div class="page">
+      <div id="error-banner" class="error-banner" hidden></div>
+
+      <!-- Name gate: shown until a user is chosen -->
+      <section id="gate" class="gate" hidden>
+        <div class="gate-nav">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">Web-Tracking</span>
+          </div>
         </div>
-        <p>Choose your name to see your tasks and the team's.</p>
-        <label for="gate-select">Team member</label>
-        <select id="gate-select"></select>
-        <label for="gate-new">Or add a new name</label>
-        <input id="gate-new" type="text" placeholder="Type your name" />
-        <button id="gate-submit" type="button" class="primary">Continue</button>
-        <p id="gate-error" class="field-error" hidden></p>
-      </div>
-    </section>
-
-    <!-- Main app: shown once a user is chosen -->
-    <div id="app" hidden>
-      <header class="app-header">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <h1>Web-Tracking</h1>
-        </div>
-
-        <nav class="tabs" role="tablist">
-          <button class="tab is-active" data-screen="my-tasks" role="tab">
-            My Tasks
-          </button>
-          <button class="tab" data-screen="team" role="tab">Team View</button>
-          <button class="tab" data-screen="dashboard" role="tab">Dashboard</button>
-        </nav>
-
-        <div class="app-header-user">
-          <span class="user-chip">
-            <span class="user-dot" aria-hidden="true"></span>
-            <span id="current-user"></span>
-          </span>
-          <button id="switch-user" type="button">Switch user</button>
-        </div>
-      </header>
-
-      <main>
-        <section id="screen-my-tasks" class="screen">
-          <div class="screen-bar">
-            <h2>My Tasks</h2>
-            <button id="add-task" type="button" class="primary">
-              <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 3v10M3 8h10" />
+        <div class="gate-inner">
+          <h1 class="gate-title" data-reveal style="--rd: 60ms">
+            Who's on what,<br />and what's <em>late</em>
+          </h1>
+          <p class="gate-sub" data-reveal style="--rd: 180ms">
+            Every task on the team, how far along it is and what has slipped, on one page.
+            Choose your name to start.
+          </p>
+          <div class="gate-card" data-reveal style="--rd: 300ms">
+            <label for="gate-select">Team member</label>
+            <select id="gate-select"></select>
+            <label for="gate-new">Or add a new name</label>
+            <input id="gate-new" type="text" placeholder="Type your name" />
+            <button id="gate-submit" type="button" class="primary">
+              Continue
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
               </svg>
-              Add Task
             </button>
+            <p id="gate-error" class="field-error" hidden></p>
           </div>
-          <div id="my-tasks-table"></div>
-        </section>
+        </div>
+      </section>
 
-        <section id="screen-team" class="screen" hidden>
-          <div class="screen-bar">
-            <h2>Team View</h2>
+      <!-- Main app: shown once a user is chosen -->
+      <div id="app" hidden>
+        <header class="app-header">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">Web-Tracking</span>
           </div>
-          <div id="team-filters" class="filters"></div>
-          <details id="people-manage" class="people-manage">
-            <summary>Manage people</summary>
-            <div id="people-manage-list" class="people-manage-body"></div>
-          </details>
-          <div id="team-table"></div>
-        </section>
 
-        <section id="screen-dashboard" class="screen" hidden>
-          <div class="screen-bar">
-            <h2>Dashboard</h2>
+          <nav class="tabs" role="tablist">
+            <button class="tab is-active" data-screen="my-tasks" role="tab">My Tasks</button>
+            <button class="tab" data-screen="team" role="tab">Team View</button>
+            <button class="tab" data-screen="dashboard" role="tab">Dashboard</button>
+          </nav>
+
+          <div class="app-header-user">
+            <span class="user-chip">
+              <span class="user-dot" aria-hidden="true"></span>
+              <span id="current-user"></span>
+            </span>
+            <button id="switch-user" type="button">Switch user</button>
           </div>
-          <div id="dashboard"></div>
-        </section>
-      </main>
+        </header>
+
+        <main>
+          <section id="screen-my-tasks" class="screen">
+            <div class="screen-bar">
+              <div>
+                <span class="eyebrow">Assigned to you</span>
+                <h2>My Tasks</h2>
+              </div>
+              <button id="add-task" type="button" class="primary">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Add Task
+              </button>
+            </div>
+            <div id="my-tasks-table"></div>
+          </section>
+
+          <section id="screen-team" class="screen" hidden>
+            <div class="screen-bar">
+              <div>
+                <span class="eyebrow">Across the team</span>
+                <h2>Team View</h2>
+              </div>
+            </div>
+            <div id="team-filters" class="filters"></div>
+            <details id="people-manage" class="people-manage">
+              <summary>Manage people</summary>
+              <div id="people-manage-list" class="people-manage-body"></div>
+            </details>
+            <div id="team-table"></div>
+          </section>
+
+          <section id="screen-dashboard" class="screen" hidden>
+            <div class="screen-bar">
+              <div>
+                <span class="eyebrow">At a glance</span>
+                <h2>Dashboard</h2>
+                <p class="screen-sub">Team-wide totals, who is carrying what, and where every task stands.</p>
+              </div>
+            </div>
+            <div id="dashboard"></div>
+          </section>
+        </main>
+      </div>
     </div>
 
     <div id="modal-root"></div>
 
     <script type="module" src="js/init.js"></script>
+    <script type="module" src="js/motion.js"></script>
+    <script type="module" src="js/planet.js"></script>
   </body>
 </html>

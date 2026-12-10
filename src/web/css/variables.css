@@ -1,55 +1,61 @@
 :root {
-  /* Dark "instrument panel" direction. Palette and type were dealt by the
-     taste-skill's start.mjs (palette green-black-bone, pairing Epilogue +
-     JetBrains Mono, radius sharp) rather than picked by eye. The interface
-     stays near-neutral; colour is reserved for one accent and the status
-     language below. */
+  /* Deep-space direction: near-black navy ground under a WebGL planet
+     (js/planet.js), glass panels, one mint accent. Inter throughout, with
+     tabular figures wherever numbers line up. */
   color-scheme: dark;
 
-  --color-bg: #161c1a;
-  --color-surface: #1f2725;
-  --color-raised: #262f2d;
-  /* Hairlines are the ink at low alpha, so every line on the page is one
-     family instead of a handful of unrelated greys. */
-  --color-border: rgba(227, 226, 218, 0.14);
-  --color-border-soft: rgba(227, 226, 218, 0.07);
-  --color-border-strong: rgba(227, 226, 218, 0.32);
-  --color-text: #e3e2da; /* 11.75:1 on surface, 13.30:1 on bg */
-  --color-muted: #8e948d; /* 4.92:1 on surface, 5.57:1 on bg */
-  --color-grid: rgba(227, 226, 218, 0.035);
+  --bg: #04060f;
+  --bg-2: #060a18;
+  --ink: #f3f6ff;
+  --muted: #9aa6c4;
+  --muted-2: #6b7796; /* decorative only: under 4.5:1 for small text */
+  --line: rgba(150, 175, 230, 0.12);
+  --line-strong: rgba(150, 175, 230, 0.22);
+  --accent: #5df0a8;
+  --accent-2: #2fd38a;
+  --accent-ink: #032018;
+  --accent-soft: rgba(93, 240, 168, 0.1);
+  --accent-line: rgba(93, 240, 168, 0.18);
 
-  /* The one accent: the primary button, the current tab, focus, the
-     progress fill. Its label is the ground colour (9.33:1). */
-  --color-accent: #9fc7b8;
-  --color-accent-ink: #161c1a;
-  --color-accent-hover: #c0dbd1;
-  --color-accent-soft: rgba(159, 199, 184, 0.16);
+  /* Glass. --glass and --glass-2 are for decoration only; every panel
+     that carries text (tables, charts, tiles, the gate card, the modal)
+     sits on --glass-data, opaque enough that the contrast measured below
+     holds wherever the planet happens to be behind it. */
+  --glass: rgba(12, 18, 38, 0.55);
+  --glass-2: rgba(16, 24, 48, 0.65);
+  --glass-data: rgba(9, 14, 30, 0.84);
+  --glass-hover: rgba(255, 255, 255, 0.035);
+  --blur: blur(14px);
 
-  /* Danger / warning / success, as text on the dark surface and as a
-     dark-tinted chip + light text pair. The chip pairs reuse the status
-     pairs below (each measured >= 8.5:1), so no unverified pair is added. */
-  --color-danger-strong: #ff8a9c; /* 6.81:1 on surface */
-  --color-danger-soft: #3f1a22;
-  --color-warning-strong: #ffd08a;
-  --color-warning-soft: #3b2d17;
-  --color-success-strong: #7fe3bd;
-  --color-success-soft: #123629;
+  --radius-sm: 10px;
+  --radius: 18px;
+  --radius-lg: 26px;
+  --radius-full: 999px;
+  --maxw: 1440px;
+  --shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
 
-  --color-neutral-soft: rgba(227, 226, 218, 0.08);
+  /* Danger / warning / success as text on the glass and as a dark chip +
+     light text pair. The chip pairs reuse the measured status pairs. */
+  --danger: #ff8a9c;
+  --danger-soft: #3f1a22;
+  --warning: #ffd08a;
+  --warning-soft: #3b2d17;
+  --success: #7fe3bd;
+  --success-soft: #123629;
 
   /* One status colour language, shared by the dashboard donut and the
-     table's status selects: same hue per status everywhere, a saturated
-     "fill" for the chart mark, a dark-tinted "soft" ground with light
-     "text" for the select.
+     table's status selects: a saturated "fill" for the chart mark, a dark
+     "soft" ground with light "text" for the select.
 
-     Re-measured for the dark ground (the light-theme values in the
-     developer guide were tuned for white and fail here). Against the panel
-     surface #1f2725: every fill clears 3:1 (lowest: Cancelled 3.96, Done
-     4.28), every text/soft pair clears 4.5:1 (lowest 8.59). Adjacent slices
-     in the fixed order Not Started / In Progress / Done / On Hold /
-     Cancelled (wrapping) clear CIEDE2000 15 for normal vision (31.9),
-     protanopia (19.1) and deuteranopia (27.7), Machado 2009 simulation.
-     On Hold is blue, not indigo: hue under 270 keeps it out of violet. */
+     Values unchanged from the measured set in the developer guide, so the
+     adjacent-slice CIEDE2000 separations (normal 31.9, protanopia 19.1,
+     deuteranopia 27.7) still hold. Re-measured against the data surface
+     (--glass-data composited over --bg, #080d1c): every fill clears 3:1
+     (lowest: Cancelled 5.02, Done 5.43), and still does over a bright
+     patch of planet (#232a3c: Cancelled 3.71, Done 4.01). Muted text is
+     5.88:1 there; on the lighter --glass-2 it drops to 3.21:1, which is
+     why nothing carrying muted text sits on --glass-2. The soft/text
+     pairs are opaque chips and keep their own >= 8.5:1. */
   --status-not-started-fill: #b9c1c9;
   --status-not-started-text: #cfd6dd;
   --status-not-started-soft: #2a3236;
@@ -70,7 +76,7 @@
   --status-cancelled-text: #ffb0bd;
   --status-cancelled-soft: #3f1a22;
 
-  --color-backdrop: rgba(10, 13, 12, 0.72);
+  --backdrop: rgba(4, 6, 15, 0.62);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -80,24 +86,10 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  /* Sharp radius family (4 / 6 / 8): this is a tool, not a consumer app. */
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 8px;
-  --radius-full: 999px;
+  --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --m-in: 180ms;
+  --m-out: 250ms;
 
-  /* Motion tokens from the taste-skill's motion layer: one ease for every
-     UI step, hover in faster than out, no bounce. */
-  --m-in: 140ms;
-  --m-out: 200ms;
-  --m-press: 90ms;
-  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  /* Webfonts first, full system stack after so an offline internal server
-     still renders a deliberate, legible UI if the fonts never load. */
-  --font: "Epilogue", -apple-system, "Segoe UI", Roboto, "Noto Sans Thai",
-    sans-serif;
-  --font-display: var(--font);
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas,
-    "Noto Sans Thai", monospace;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    "Noto Sans Thai", sans-serif;
 }

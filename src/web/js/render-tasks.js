@@ -32,7 +32,7 @@ function retintStatus(select, status) {
 // round 3") rather than something worth shrinking type or truncating a
 // date to avoid.
 function colgroup(showOwner) {
-  const owner = showOwner ? '<col style="width:75px" />' : "";
+  const owner = showOwner ? '<col style="width:86px" />' : "";
   return `<colgroup>
       ${owner}
       <col style="width:260px" />
