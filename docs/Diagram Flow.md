@@ -4,7 +4,7 @@ How Web-Tracking is put together. Generated as plain text, so it reads the same 
 
 ## 1. Overview
 
-What runs where, and what talks to what. All SQL stays in `repository.py`; the browser only talks to the server through `api.js`.
+What runs where, and what talks to what. All SQL stays in `repository.py`; the browser only talks to the server through `api.js`. Separately, the page fetches Three.js, Lenis and the planet's models from CDNs for the background (`js/planet.js`, `js/motion.js`); no task data goes there, and the app works without them.
 
 ```text
 ┌────────────────────────────────┐        ┌──────────────────────────────────────────┐

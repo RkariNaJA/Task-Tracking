@@ -15,163 +15,274 @@ body {
   margin: 0;
 }
 
-/* A faint 48px measuring grid on the ground -- the one "tech" texture the
-   page carries. It sits behind panels (which are opaque), so it only shows
-   in the gutters and never under text people read. */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Thin dark scrollbars, so the tables' horizontal scroll on narrow
+   screens doesn't show a grey system bar on the glass. */
+html,
+#my-tasks-table,
+#team-table,
+.panel,
+.modal {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(150, 175, 230, 0.28) transparent;
+}
+
+/* The gradient is the fallback ground: if the planet's CDN can't be
+   reached, the canvas stays empty and this still reads as deep space. */
 body {
   font-family: var(--font);
   font-size: 15px;
   line-height: 1.55;
-  color: var(--color-text);
-  background-color: var(--color-bg);
-  background-image: linear-gradient(var(--color-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: -1px -1px;
+  color: var(--ink);
+  background: radial-gradient(120% 70% at 50% 115%, rgba(58, 108, 255, 0.16), transparent 60%),
+    radial-gradient(90% 60% at 100% 0%, rgba(93, 240, 168, 0.05), transparent 55%), var(--bg);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* The fixed WebGL planet behind everything; it never takes the pointer.
+   Full strength behind the gate, slightly dimmed behind working screens. */
+.planet-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.82;
+  transition: opacity 1.2s var(--ease);
+}
+html[data-pose="gate"] .planet-canvas {
+  opacity: 1;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.025em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   margin: 0;
 }
-h1 {
-  font-size: 20px;
-}
 h2 {
-  font-size: 28px;
-  letter-spacing: -0.035em;
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.05;
+  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.6);
 }
 
-/* Figures, dates and codes read as instrument output. */
-.mono,
+.eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+/* Figures line up in columns. */
 .tile-value,
 .date-value,
 .bar-count,
 .donut-total,
 .donut-legend-count,
 .donut-legend-pct,
-.progress-label {
-  font-family: var(--font-mono);
+.progress-label,
+.edit-progress,
+.panel .task-table td {
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
+/* ---- Buttons: pills. Plain buttons are the outline style; .primary is
+   the mint gradient. ---- */
 button {
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
-  min-height: 36px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
   cursor: pointer;
-  transition: background-color var(--m-out) var(--m-ease),
-    border-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease),
-    transform var(--m-out) var(--m-ease);
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.18s ease, box-shadow 0.25s ease, background 0.2s ease,
+    border-color 0.2s ease, color 0.2s ease;
 }
 
 button.primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  color: var(--accent-ink);
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  box-shadow: 0 10px 30px -8px rgba(93, 240, 168, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
-/* Hover steps the box 1px up and the fill toward the ink; press sinks it
-   1px below rest. Fine pointers only, so touch never gets a stuck hover. */
 @media (hover: hover) and (pointer: fine) {
   button:hover {
-    transition-duration: var(--m-in);
-    background: var(--color-neutral-soft);
-    border-color: var(--color-text);
-    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.09);
+    transform: translateY(-2px);
   }
   button.primary:hover {
-    background: var(--color-accent-hover);
-    border-color: var(--color-accent-hover);
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    box-shadow: 0 16px 38px -8px rgba(93, 240, 168, 0.7);
   }
 }
 
 button:active {
-  transition-duration: var(--m-press);
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(0) scale(0.98);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- Fields ---- */
 input,
 select,
 textarea {
   font: inherit;
   font-size: 15px;
-  min-height: 40px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(4, 6, 15, 0.6);
   color: inherit;
   width: 100%;
-  transition: border-color var(--m-in) var(--m-ease),
-    box-shadow var(--m-in) var(--m-ease);
+  transition: border-color var(--m-in) var(--ease), box-shadow var(--m-in) var(--ease),
+    background-color var(--m-in) var(--ease);
+}
+
+select option {
+  background: #0b1122;
+  color: var(--ink);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 input[type="checkbox"],
 input[type="radio"] {
-  width: auto;
+  width: 18px;
+  height: 18px;
   min-height: 0;
   padding: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--accent);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--color-accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 input[type="checkbox"]:focus-visible,
 input[type="radio"]:focus-visible {
   box-shadow: none;
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 label {
   display: block;
   margin-top: var(--space-4);
-  margin-bottom: var(--space-1);
-  color: var(--color-muted);
+  margin-bottom: 6px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 500;
 }
 
 .field-error {
-  color: var(--color-danger-strong);
+  color: var(--danger);
   font-size: 13px;
   margin: var(--space-2) 0 0;
 }
 
+/* ---- Entrances: [data-reveal] fades up once (js/motion.js adds .in);
+   a screen's children rise in sequence each time its tab opens. ---- */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+  transition-delay: var(--rd, 0ms);
+  will-change: opacity, transform;
+}
+[data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
+    animation: none !important;
     transition-property: opacity, color, background-color, border-color !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
   }
   button:hover,
   button:active {

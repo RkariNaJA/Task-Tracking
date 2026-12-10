@@ -22,9 +22,9 @@ you pick your name  →  record your tasks  →  SQLite  →  the lead's dashboa
 
 ![The Dashboard: four KPI cards, tasks per person, a status donut and a per-project bar chart](docs/images/dashboard-desktop.png)
 
-<sub>The **Dashboard** on pilot data, with the "Given by" names replaced by *Lead A–D*. What it
-shows: the four team-wide totals, who is carrying what, and the status donut. Note **Active tasks 2**
-against **11 tasks** in the donut — "active" excludes Done and Cancelled, the donut counts every
+<sub>The **Dashboard** on demo data with made-up names. What it shows: the four team-wide totals,
+who is carrying what, and the status donut, over the planet that sits behind every screen. Note
+**Active tasks 7** against **11 tasks** in the donut — "active" excludes Done and Cancelled, the donut counts every
 task. Both numbers are correct; they answer different questions.</sub>
 
 ---
@@ -71,8 +71,8 @@ are in [`docs/images/`](docs/images/).
 
 ![My Tasks: one person's tasks with inline status and progress, dates, who gave it, project and priority](docs/images/my-tasks-desktop.png)
 
-<sub>**My Tasks** for PCK: each row's status and progress can be changed right in the table, with no
-form to open. Cancelled, Done and In Progress each keep the colour they have in the Dashboard donut.</sub>
+<sub>**My Tasks** for Ann: each row's status and progress can be changed right in the table, with no
+form to open. Each status keeps the colour it has in the Dashboard donut.</sub>
 
 ---
 
@@ -90,8 +90,8 @@ colour **is** the identity: the two measured **ΔE 8.5 apart against a floor of 
 red-green colour blindness. Two adjacent slices, indistinguishable, labelled only by a legend.
 
 Moving *On Hold* to indigo fixed it, and lifted that pill's contrast from **4.38:1 to 8.06:1** as a
-side effect. Every fill now clears 3:1 on white and every pill clears WCAG AA 4.5:1 on its own
-background.
+side effect. Every fill clears 3:1 on the dark panels, even where the bright planet shows through
+behind them, and every pill clears WCAG AA 4.5:1 on its own background.
 
 Slice order is fixed and semantic rather than sorted by count, so a status keeps its colour *and* its
 position however big its slice is — and that fixed order is what keeps adjacent colours separable.
@@ -114,6 +114,11 @@ Then open <http://127.0.0.1:9040/>. To load some demo data to try it with:
 python scripts/seed_demo.py
 ```
 
+> ⚠️ **The background planet needs internet access.** The page fetches Three.js, a smooth-scroll
+> library and the planet's 3D models from CDNs (unpkg, gstatic and the asset bucket at
+> `api.getlayers.ai`). Only those files come in; no task data goes out. Without access the planet
+> simply doesn't appear and the app works as normal over a plain navy background.
+>
 > ⚠️ **There is no login.** Anyone who can reach the port can type any name and edit any task. That
 > is a deliberate choice, not an oversight — AD login is the next thing planned, and until it lands a
 > permission system would only *look* like it restricts something. Run this on an internal network.
@@ -136,7 +141,8 @@ python scripts/seed_demo.py
 | **Validation** | [`src/schemas.py`](src/schemas.py) — Pydantic; rejects bad input at the boundary, so the repository never has to guard for it |
 | **Connection** | [`src/db.py`](src/db.py) — schema and connections, no queries |
 | **Config** | [`config/settings.py`](config/settings.py) — database path, host and port, all overridable by environment variable |
-| **Frontend** | [`src/web/`](src/web) — plain HTML, 6 stylesheets and 11 **native ES modules**: `index.html` has exactly one `<script type="module">`, and [`js/init.js`](src/web/js/init.js) imports the rest. No bundler, no framework, no CDN, no build step |
+| **Frontend** | [`src/web/`](src/web) — plain HTML, 6 stylesheets and **native ES modules**: [`js/init.js`](src/web/js/init.js) imports the ten other app modules. No bundler, no framework, no build step |
+| **Background** | [`src/web/js/planet.js`](src/web/js/planet.js) — the WebGL planet behind every screen (Three.js r143 from a CDN), with its shaders in [`js/planet/shaders.js`](src/web/js/planet/shaders.js). Loaded as its own script, so if the CDN is unreachable only the planet is missing |
 | **The donut** | [`src/web/js/donut.js`](src/web/js/donut.js) — one `<circle>` per segment sharing a radius, cut into arcs with `stroke-dasharray`. No charting library |
 
 ---
@@ -170,4 +176,4 @@ handler that is the easy one to miss.
 
 <sub>Internal tool · `.gitignore` keeps the database local — `tasks.db` is **not** in this repo, so a
 fresh clone starts empty. Run `scripts/seed_demo.py` for something to look at. The screenshots show
-pilot data with the "Given by" names replaced by *Lead A–D*.</sub>
+demo data with made-up names (*Ann–Dee*, given by *Lead A–D*).</sub>

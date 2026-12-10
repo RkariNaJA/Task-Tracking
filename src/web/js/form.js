@@ -38,7 +38,7 @@ export function openTaskForm(task, onSaved) {
 
   const root = document.getElementById("modal-root");
   root.innerHTML = `
-    <div class="modal-backdrop">
+    <div class="modal-backdrop" data-lenis-prevent>
       <div class="modal" role="dialog" aria-modal="true">
         <h2>${isEdit ? "Edit task" : "Add task"}</h2>
         <form id="task-form">
